@@ -31,7 +31,7 @@ use crate::tray;
 use crate::watcher;
 use eframe::egui;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -416,8 +416,12 @@ impl ZapFindApp {
                     }
                 }
                 Ok(IndexMsg::Removed(path)) => {
+                    // Component-wise prefix check: on Windows paths use
+                    // `\`, so a string "{path}/" prefix never matches
+                    // children of a deleted folder.
+                    let removed = Path::new(&path);
                     self.meta
-                        .retain(|p, _| p != &path && !p.starts_with(&format!("{path}/")));
+                        .retain(|p, _| p != &path && !Path::new(p).starts_with(removed));
                     self.engine.remove_path(&path);
                     self.indexed_count = self.engine.len();
                     if !self.query.is_empty() {
@@ -699,7 +703,13 @@ impl eframe::App for ZapFindApp {
                 egui::ScrollArea::vertical().show_rows(ui, 44.0, total, |ui, row_range| {
                     for idx in row_range {
                         let hit = &self.results[idx];
-                        let name = hit.path.rsplit('/').next().unwrap_or(&hit.path).to_string();
+                        // Path::file_name is separator-aware: on Windows
+                        // it splits on `\`, where rsplit('/') would show
+                        // the whole path as the name.
+                        let name = Path::new(&hit.path)
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| hit.path.clone());
                         let (size, modified, is_dir) =
                             self.meta.get(&hit.path).copied().unwrap_or((0, 0, false));
                         let detail = if is_dir {

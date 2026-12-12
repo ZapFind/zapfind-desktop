@@ -44,6 +44,7 @@ use nucleo::{Config, Matcher, Utf32Str};
 use rayon::prelude::*;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashSet};
+use std::path::Path;
 
 /// One search hit: the matched path and its fuzzy score (higher = better).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,15 +152,20 @@ impl SearchEngine {
     }
 
     /// The file-name byte range of the path at `idx`: the text after the
-    /// last `/`. Byte search is safe for the separator even in non-ASCII
-    /// paths — the ASCII byte `/` never occurs inside a multi-byte UTF-8
-    /// sequence.
+    /// last separator. Byte search is safe for the separator even in
+    /// non-ASCII paths — the ASCII bytes `/` and `\` never occur inside
+    /// a multi-byte UTF-8 sequence. On Windows the separator is `\`,
+    /// so it is considered there too (on other platforms `\` is an
+    /// ordinary file-name character and is left alone).
     fn name_range(&self, idx: usize) -> (usize, usize) {
         let (start, end, _) = self.item_range(idx);
         let bytes = self.arena.as_bytes();
-        let name_start = memchr::memrchr(b'/', &bytes[start..end])
-            .map(|i| start + i + 1)
-            .unwrap_or(start);
+        let slash = memchr::memrchr(b'/', &bytes[start..end]).map(|i| start + i + 1);
+        #[cfg(windows)]
+        let backslash = memchr::memrchr(b'\\', &bytes[start..end]).map(|i| start + i + 1);
+        #[cfg(not(windows))]
+        let backslash = None;
+        let name_start = slash.into_iter().chain(backslash).max().unwrap_or(start);
         (name_start, end)
     }
 
@@ -216,15 +222,17 @@ impl SearchEngine {
     }
 
     /// Remove one path and every path below it (live watcher delete).
+    /// Component-wise prefix check: on Windows paths use `\`, so a
+    /// string "{path}/" prefix never matches children.
     pub fn remove_path(&mut self, path: &str) {
-        let prefix = format!("{path}/");
+        let prefix = Path::new(path);
         let mut removed_now = 0usize;
         for idx in 0..self.offsets.len() {
             if self.removed.contains(&idx) {
                 continue;
             }
             let p = self.item_str(idx);
-            if p == path || p.starts_with(&prefix) {
+            if p == path || Path::new(p).starts_with(prefix) {
                 self.removed.insert(idx);
                 removed_now += 1;
             }
@@ -245,7 +253,12 @@ impl SearchEngine {
     }
 
     fn basename(path: &str) -> &str {
-        path.rsplit('/').next().unwrap_or(path)
+        // Path::file_name is separator-aware: on Windows it splits on
+        // `\` as well as `/`, where rsplit('/') would return the whole path.
+        Path::new(path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(path)
     }
 
     /// Shared ranking: best score first; ties broken by shorter path,
@@ -616,6 +629,30 @@ mod tests {
         engine.add_path("/home/user/photos/new.jpg".into());
         assert_eq!(engine.len(), 5);
         assert!(!engine.search_substring("new.jpg", 10).is_empty());
+    }
+
+    #[test]
+    fn basename_uses_last_component() {
+        assert_eq!(
+            SearchEngine::basename("/home/user/report.pdf"),
+            "report.pdf"
+        );
+        assert_eq!(SearchEngine::basename("report.pdf"), "report.pdf");
+    }
+
+    #[test]
+    fn remove_path_does_not_remove_sibling_prefix() {
+        // Component-wise removal: deleting "/home/user/photos" must not
+        // remove "/home/user/photos2/..." (a plain string prefix would
+        // also pass here, but the check guards the component semantics).
+        let mut engine = SearchEngine::new(vec![
+            "/home/user/photos/a.jpg".into(),
+            "/home/user/photos2/b.jpg".into(),
+        ]);
+        engine.remove_path("/home/user/photos");
+        assert_eq!(engine.len(), 1);
+        assert_eq!(engine.search_substring("b.jpg", 10).len(), 1);
+        assert!(engine.search_substring("a.jpg", 10).is_empty());
     }
 
     #[test]

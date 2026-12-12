@@ -244,12 +244,15 @@ impl Store {
 
     /// Delete an entry and every entry below it (used when a watched folder
     /// is deleted). Only touches ZapFind's own database.
+    /// Component-wise prefix check: on Windows paths use `\`, so a SQL
+    /// LIKE "{prefix}/%" never matches children ("prefix\child").
     pub fn remove_prefix(&self, prefix: &str) -> Result<(), rusqlite::Error> {
-        let like = format!("{prefix}/%");
-        self.conn.execute(
-            "DELETE FROM files WHERE path = ?1 OR path LIKE ?2",
-            params![prefix, like],
-        )?;
+        let prefix_path = Path::new(prefix);
+        for path in self.all_paths()? {
+            if Path::new(&path).starts_with(prefix_path) {
+                self.remove(&path)?;
+            }
+        }
         Ok(())
     }
 
@@ -258,13 +261,13 @@ impl Store {
     /// plan §4.3). Returns how many rows were removed. This only reads
     /// user files' existence and only writes ZapFind's own database.
     pub fn prune_missing(&self, root: &Path) -> Result<u64, rusqlite::Error> {
-        let root_str = root.to_string_lossy().into_owned();
         let paths = self.all_paths()?;
         let mut missing: Vec<String> = Vec::new();
         for path in paths {
-            if (path == root_str || path.starts_with(&format!("{root_str}/")))
-                && !Path::new(&path).exists()
-            {
+            // Component-wise prefix check: on Windows the separator is
+            // `\`, so a string "{root}/" prefix never matches and
+            // nothing was ever pruned there.
+            if Path::new(&path).starts_with(root) && !Path::new(&path).exists() {
                 missing.push(path);
             }
         }
@@ -321,6 +324,49 @@ pub fn default_db_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remove_prefix_removes_folder_and_children() {
+        let store = Store::open_in_memory().expect("store");
+        for path in [
+            "/x/folder/a.txt",
+            "/x/folder/sub/b.txt",
+            "/x/other/c.txt",
+            // A sibling whose name merely starts with the prefix must stay.
+            "/x/folder2/d.txt",
+        ] {
+            store
+                .upsert(&FileEntry::new(Path::new(path), 1, 0, false))
+                .expect("upsert");
+        }
+        store.remove_prefix("/x/folder").expect("remove prefix");
+        assert_eq!(store.count().expect("count"), 2);
+        let paths = store.all_paths().expect("paths");
+        assert!(paths.iter().any(|p| p.ends_with("other/c.txt")));
+        assert!(paths.iter().any(|p| p.ends_with("folder2/d.txt")));
+    }
+
+    #[test]
+    fn prune_missing_removes_deleted_files() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::write(root.join("gone.txt"), b"x").unwrap();
+        std::fs::write(root.join("stay.txt"), b"x").unwrap();
+        let store = Store::open_in_memory().expect("store");
+        for name in ["gone.txt", "stay.txt"] {
+            let entry = crate::indexer::entry_from_path(&root.join(name)).expect("entry");
+            store.upsert(&entry).expect("upsert");
+        }
+        assert_eq!(store.count().expect("count"), 2);
+        std::fs::remove_file(root.join("gone.txt")).unwrap();
+        assert_eq!(store.prune_missing(root).expect("prune"), 1);
+        assert_eq!(store.count().expect("count"), 1);
+        assert!(store
+            .all_paths()
+            .expect("paths")
+            .iter()
+            .any(|p| p.ends_with("stay.txt")));
+    }
 
     #[test]
     fn corrupt_database_is_rebuilt() {

@@ -174,7 +174,7 @@ pub enum WatchOutcome {
     /// below it) was removed from the index.
     Removed(String),
     /// The event did not affect the index (hidden file, excluded dir,
-    /// unreadable path, or a rename whose new name is picked up on rescan).
+    /// or unreadable path).
     Ignored,
 }
 
@@ -202,9 +202,19 @@ pub fn apply_event(
                     }
                     return Ok(WatchOutcome::Removed(old));
                 }
-                // Single-path rename: remove the old entry; the new name is
-                // picked up by the next rescan / full re-index.
+                // Single-path rename: on Linux notify reports a rename
+                // as one RenameMode::Both event with [old, new], but on
+                // Windows it splits it into two events — RenameMode::From
+                // with the old path, then RenameMode::To with the new
+                // path. Distinguish by whether the path still exists on
+                // disk: the To path exists, so upsert it; the From path
+                // is gone, so remove it. This also handles
+                // RenameMode::Any correctly on every platform.
                 if let Some(path) = event.paths.first() {
+                    if let Some(entry) = entry_from_path(path) {
+                        store.upsert(&entry)?;
+                        return Ok(WatchOutcome::Upserted(entry));
+                    }
                     let path_str = path.to_string_lossy().into_owned();
                     store.remove_prefix(&path_str)?;
                     return Ok(WatchOutcome::Removed(path_str));
@@ -347,6 +357,48 @@ mod tests {
             ),
         )
         .expect("rename");
+        assert!(matches!(outcome, WatchOutcome::Upserted(_)));
+        let paths = store.all_paths().expect("paths");
+        assert_eq!(paths.len(), 1);
+        assert!(paths[0].ends_with("new.txt"));
+    }
+
+    #[test]
+    fn apply_event_rename_split_events_moves_entry() {
+        // Windows splits a rename into two events: RenameMode::From
+        // with the old path, then RenameMode::To with the new path.
+        // Applying both must end with only the new name in the store.
+        let dir = tempfile::tempdir().expect("tempdir");
+        let old = dir.path().join("old.txt");
+        let new = dir.path().join("new.txt");
+        std::fs::write(&old, b"x").unwrap();
+        let mut store = Store::open_in_memory().expect("store");
+        apply_event(
+            &mut store,
+            &event(EventKind::Create(CreateKind::File), vec![old.clone()]),
+        )
+        .expect("create");
+        std::fs::rename(&old, &new).unwrap();
+
+        let outcome = apply_event(
+            &mut store,
+            &event(
+                EventKind::Modify(ModifyKind::Name(RenameMode::From)),
+                vec![old.clone()],
+            ),
+        )
+        .expect("rename from");
+        assert!(matches!(outcome, WatchOutcome::Removed(_)));
+        assert_eq!(store.count().expect("count"), 0);
+
+        let outcome = apply_event(
+            &mut store,
+            &event(
+                EventKind::Modify(ModifyKind::Name(RenameMode::To)),
+                vec![new.clone()],
+            ),
+        )
+        .expect("rename to");
         assert!(matches!(outcome, WatchOutcome::Upserted(_)));
         let paths = store.all_paths().expect("paths");
         assert_eq!(paths.len(), 1);
