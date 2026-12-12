@@ -11,8 +11,8 @@
 //! * Status bar: indexed count, last-indexed time, indexing status,
 //!   watch mode, OS. Pause/Resume and Reindex buttons.
 //! * Settings panel: indexed folders (add/remove), exclude patterns,
-//!   theme (dark/light), search mode, hotkey, language (en/id — UI
-//!   strings switch), rescan interval. Saved to the local TOML config.
+//!   theme (dark/light), search mode, hotkey, rescan interval. Saved to
+//!   the local TOML config. The UI is English only.
 //! * The index lives in a background worker thread: it loads the saved
 //!   SQLite index at startup (search works immediately), re-walks the
 //!   roots, then watches for live changes. The UI thread never does disk
@@ -69,8 +69,15 @@ fn spawn_index_worker(
     reindex: Arc<AtomicBool>,
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
-        let mut store = match Store::open(&db_path) {
-            Ok(store) => store,
+        let mut store = match Store::open_with_rebuild(&db_path) {
+            Ok((store, rebuilt)) => {
+                if rebuilt {
+                    let _ = tx.send(IndexMsg::Status(
+                        "Index was rebuilt — the previous index file was unreadable.".to_string(),
+                    ));
+                }
+                store
+            }
             Err(e) => {
                 let _ = tx.send(IndexMsg::Status(format!("Cannot open index: {e}")));
                 return;
@@ -137,8 +144,8 @@ fn spawn_index_worker(
                             let _ = tx.send(IndexMsg::LastIndexed(ts));
                         }
                         let _ = tx.send(IndexMsg::Status(format!(
-                            "Ready — {} files, {} dirs ({} pruned)",
-                            stats.files, stats.dirs, stats.pruned
+                            "Ready — {} files, {} dirs, {} errors, {} pruned",
+                            stats.files, stats.dirs, stats.errors, stats.pruned
                         )));
                     }
                     Err(e) => {
@@ -196,80 +203,74 @@ fn spawn_index_worker(
     })
 }
 
-/// Minimal UI strings in English and Indonesian (plan §5.1: language
-/// setting, en + id in v1). Keys not listed here stay English.
-fn tr<'a>(lang: &str, key: &'a str) -> &'a str {
-    if lang != "id" {
-        return match key {
-            "hint" => "Type a file name…",
-            "settings" => "Settings",
-            "indexed" => "Indexed",
-            "files" => "files",
-            "last_indexed" => "Last indexed",
-            "never" => "never",
-            "ready" => "Ready",
-            "indexing" => "Indexing…",
-            "paused" => "Paused",
-            "pause" => "Pause",
-            "resume" => "Resume",
-            "reindex" => "Reindex",
-            "open" => "Open",
-            "folder" => "Folder",
-            "copy" => "Copy",
-            "no_matches" => "No matches.",
-            "type_to_search" => "Type to search your files. No account, no cloud, no telemetry.",
-            "roots" => "Folders to index",
-            "excludes" => "Exclude patterns (exact folder/file names)",
-            "theme" => "Theme",
-            "mode" => "Search mode",
-            "hotkey" => "Global hotkey",
-            "language" => "Language",
-            "rescan" => "Rescan interval (seconds, root-only watch mode)",
-            "save" => "Save settings",
-            "add" => "Add",
-            "dark" => "Dark",
-            "light" => "Light",
-            "substring" => "Substring",
-            "fuzzy" => "Fuzzy",
-            "saved" => "Settings saved.",
-            "watch" => "Watch",
-            _ => key,
-        };
-    }
+/// UI strings (English only — public-facing text is professional,
+/// full English, global). Keys not listed here stay English.
+fn tr(key: &str) -> &str {
     match key {
-        "hint" => "Ketik nama file…",
-        "settings" => "Pengaturan",
-        "indexed" => "Terindeks",
-        "files" => "file",
-        "last_indexed" => "Terakhir diindeks",
-        "never" => "belum pernah",
-        "ready" => "Siap",
-        "indexing" => "Mengindeks…",
-        "paused" => "Dijeda",
-        "pause" => "Jeda",
-        "resume" => "Lanjutkan",
-        "reindex" => "Indeks ulang",
-        "open" => "Buka",
+        "hint" => "Type a file name…",
+        "settings" => "Settings",
+        "indexed" => "Indexed",
+        "files" => "files",
+        "last_indexed" => "Last indexed",
+        "never" => "never",
+        "ready" => "Ready",
+        "indexing" => "Indexing…",
+        "paused" => "Paused",
+        "pause" => "Pause",
+        "resume" => "Resume",
+        "reindex" => "Reindex",
+        "open" => "Open",
         "folder" => "Folder",
-        "copy" => "Salin",
-        "no_matches" => "Tidak ada hasil.",
-        "type_to_search" => "Ketik untuk mencari file. Tanpa akun, tanpa cloud, tanpa telemetri.",
-        "roots" => "Folder yang diindeks",
-        "excludes" => "Pola dikecualikan (nama folder/file persis)",
-        "theme" => "Tema",
-        "mode" => "Mode pencarian",
-        "hotkey" => "Hotkey global",
-        "language" => "Bahasa",
-        "rescan" => "Interval rescan (detik, mode watch root-only)",
-        "save" => "Simpan pengaturan",
-        "add" => "Tambah",
-        "dark" => "Gelap",
-        "light" => "Terang",
+        "copy" => "Copy",
+        "no_matches" => "No matches for",
+        "type_to_search" => "Type to search your files. No account, no cloud, no telemetry.",
+        "type_tip" => {
+            "Enter opens the selected file, Ctrl+Enter opens its folder, Ctrl+C copies its path."
+        }
+        "roots" => "Folders to index",
+        "excludes" => "Exclude patterns (exact folder/file names)",
+        "theme" => "Theme",
+        "mode" => "Search mode",
+        "hotkey" => "Global hotkey",
+        "rescan" => "Rescan interval (seconds, root-only watch mode)",
+        "save" => "Save settings",
+        "add" => "Add",
+        "dark" => "Dark",
+        "light" => "Light",
         "substring" => "Substring",
         "fuzzy" => "Fuzzy",
-        "saved" => "Pengaturan tersimpan.",
+        "saved" => "Settings saved.",
         "watch" => "Watch",
         _ => key,
+    }
+}
+
+/// Short file-type label shown before each result name (plan §5.1:
+/// "icon based on file type"). Plain text labels — they render in any
+/// font, including the bundled egui font, with no image assets.
+fn file_icon(path: &str, is_dir: bool) -> &'static str {
+    if is_dir {
+        return "DIR";
+    }
+    match path
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "pdf" => "PDF",
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "ico" => "IMG",
+        "txt" | "md" | "rst" | "log" => "TXT",
+        "doc" | "docx" | "odt" | "rtf" => "DOC",
+        "xls" | "xlsx" | "ods" | "csv" => "SHEET",
+        "ppt" | "pptx" | "odp" => "SLIDES",
+        "mp3" | "wav" | "flac" | "ogg" | "m4a" => "AUDIO",
+        "mp4" | "mkv" | "avi" | "mov" | "webm" => "VIDEO",
+        "zip" | "tar" | "gz" | "7z" | "rar" => "ARCHIVE",
+        "rs" | "py" | "js" | "ts" | "c" | "cpp" | "h" | "java" | "go" | "html" | "css" | "json"
+        | "toml" | "yaml" | "yml" | "sh" => "CODE",
+        _ => "FILE",
     }
 }
 
@@ -372,16 +373,14 @@ impl ZapFindApp {
         }
     }
 
-    fn lang(&self) -> &str {
-        self.config.language.as_str()
-    }
-
     fn run_search(&mut self) {
         if self.query.is_empty() {
             self.results.clear();
             return;
         }
         // Virtualised list shows up to 200 hits; the engine ranks them.
+        // Fuzzy search is a synchronous parallel scan (~10 ms at 250k
+        // files), so it runs directly on the keystroke.
         self.results = match self.config.search_mode {
             SearchMode::Substring => self.engine.search_substring(&self.query, 200),
             SearchMode::Fuzzy => self.engine.search(&self.query, 200),
@@ -475,16 +474,15 @@ impl ZapFindApp {
             Arc::clone(&self.stop_worker),
             Arc::clone(&self.reindex),
         ));
-        self.status = tr(self.lang(), "saved").to_string();
+        self.status = tr("saved").to_string();
     }
 
     fn render_settings(&mut self, ui: &mut egui::Ui) {
-        let lang = self.lang().to_string();
-        ui.heading(tr(&lang, "settings"));
+        ui.heading(tr("settings"));
         ui.add_space(4.0);
 
         // Indexed folders.
-        ui.label(tr(&lang, "roots"));
+        ui.label(tr("roots"));
         let mut remove_root: Option<usize> = None;
         for (i, root) in self.config.roots.iter().enumerate() {
             ui.horizontal(|ui| {
@@ -500,7 +498,7 @@ impl ZapFindApp {
         ui.horizontal(|ui| {
             ui.text_edit_singleline(&mut self.root_input)
                 .on_hover_text("/home/user/Documents");
-            if ui.small_button(tr(&lang, "add")).clicked() && !self.root_input.trim().is_empty() {
+            if ui.small_button(tr("add")).clicked() && !self.root_input.trim().is_empty() {
                 self.config
                     .roots
                     .push(PathBuf::from(self.root_input.trim()));
@@ -509,7 +507,7 @@ impl ZapFindApp {
         });
 
         // Exclude patterns.
-        ui.label(tr(&lang, "excludes"));
+        ui.label(tr("excludes"));
         let mut remove_ex: Option<usize> = None;
         for (i, pat) in self.config.exclude_patterns.iter().enumerate() {
             ui.horizontal(|ui| {
@@ -524,8 +522,7 @@ impl ZapFindApp {
         }
         ui.horizontal(|ui| {
             ui.text_edit_singleline(&mut self.exclude_input);
-            if ui.small_button(tr(&lang, "add")).clicked() && !self.exclude_input.trim().is_empty()
-            {
+            if ui.small_button(tr("add")).clicked() && !self.exclude_input.trim().is_empty() {
                 self.config
                     .exclude_patterns
                     .push(self.exclude_input.trim().to_string());
@@ -535,50 +532,32 @@ impl ZapFindApp {
 
         // Theme.
         ui.horizontal(|ui| {
-            ui.label(tr(&lang, "theme"));
-            ui.radio_value(&mut self.config.theme, Theme::Dark, tr(&lang, "dark"));
-            ui.radio_value(&mut self.config.theme, Theme::Light, tr(&lang, "light"));
+            ui.label(tr("theme"));
+            ui.radio_value(&mut self.config.theme, Theme::Dark, tr("dark"));
+            ui.radio_value(&mut self.config.theme, Theme::Light, tr("light"));
         });
         // Search mode.
         ui.horizontal(|ui| {
-            ui.label(tr(&lang, "mode"));
+            ui.label(tr("mode"));
             ui.radio_value(
                 &mut self.config.search_mode,
                 SearchMode::Substring,
-                tr(&lang, "substring"),
+                tr("substring"),
             );
-            ui.radio_value(
-                &mut self.config.search_mode,
-                SearchMode::Fuzzy,
-                tr(&lang, "fuzzy"),
-            );
-        });
-        // Language.
-        ui.horizontal(|ui| {
-            ui.label(tr(&lang, "language"));
-            egui::ComboBox::from_id_salt("language")
-                .selected_text(self.config.language.clone())
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.config.language, "en".to_string(), "English");
-                    ui.selectable_value(
-                        &mut self.config.language,
-                        "id".to_string(),
-                        "Bahasa Indonesia",
-                    );
-                });
+            ui.radio_value(&mut self.config.search_mode, SearchMode::Fuzzy, tr("fuzzy"));
         });
         // Hotkey.
         ui.horizontal(|ui| {
-            ui.label(tr(&lang, "hotkey"));
+            ui.label(tr("hotkey"));
             ui.text_edit_singleline(&mut self.hotkey_input);
         });
         // Rescan interval.
         ui.horizontal(|ui| {
-            ui.label(tr(&lang, "rescan"));
+            ui.label(tr("rescan"));
             ui.text_edit_singleline(&mut self.rescan_input);
         });
 
-        if ui.button(tr(&lang, "save")).clicked() {
+        if ui.button(tr("save")).clicked() {
             self.save_settings();
         }
         ui.add_space(4.0);
@@ -625,14 +604,13 @@ impl eframe::App for ZapFindApp {
             }
         }
 
-        let lang = self.lang().to_string();
         let paused_now = self.paused.load(Ordering::Relaxed);
         egui::CentralPanel::default().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.heading("ZapFind");
                 ui.label("Find it, fast.");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button(tr(&lang, "settings")).clicked() {
+                    if ui.small_button(tr("settings")).clicked() {
                         self.show_settings = !self.show_settings;
                     }
                 });
@@ -645,7 +623,7 @@ impl eframe::App for ZapFindApp {
             // Search box.
             let response = ui.add(
                 egui::TextEdit::singleline(&mut self.query)
-                    .hint_text(tr(&lang, "hint"))
+                    .hint_text(tr("hint"))
                     .desired_width(f32::INFINITY),
             );
             if response.changed() {
@@ -708,17 +686,16 @@ impl eframe::App for ZapFindApp {
             // A single `show_rows` scroll area (not nested in another
             // ScrollArea) so scrolling actually works.
             if self.query.is_empty() {
-                ui.weak(tr(&lang, "type_to_search"));
+                ui.weak(tr("type_to_search"));
+                ui.add_space(4.0);
+                ui.weak(tr("type_tip"));
             } else if self.results.is_empty() {
-                ui.weak(tr(&lang, "no_matches"));
+                ui.weak(format!("{} “{}”", tr("no_matches"), self.query));
+                ui.add_space(4.0);
+                ui.weak("Try a shorter query, or check the spelling.");
             } else {
                 let total = self.results.len();
-                ui.label(format!(
-                    "{} {} — {}",
-                    total,
-                    tr(&lang, "files"),
-                    self.status
-                ));
+                ui.label(format!("{} {} — {}", total, tr("files"), self.status));
                 egui::ScrollArea::vertical().show_rows(ui, 44.0, total, |ui, row_range| {
                     for idx in row_range {
                         let hit = &self.results[idx];
@@ -726,7 +703,7 @@ impl eframe::App for ZapFindApp {
                         let (size, modified, is_dir) =
                             self.meta.get(&hit.path).copied().unwrap_or((0, 0, false));
                         let detail = if is_dir {
-                            format!("{} · {}", tr(&lang, "folder"), hit.path)
+                            format!("{} · {}", tr("folder"), hit.path)
                         } else {
                             format!(
                                 "{} · {} · {}",
@@ -737,8 +714,10 @@ impl eframe::App for ZapFindApp {
                         };
                         // Own the path before any `&mut self` use below.
                         let path = hit.path.clone();
+                        let icon = file_icon(&hit.path, is_dir);
                         let selected = idx == self.selected;
                         ui.horizontal(|ui| {
+                            ui.weak(icon);
                             let resp = ui.selectable_label(selected, &name);
                             if resp.clicked() {
                                 self.selected = idx;
@@ -750,15 +729,15 @@ impl eframe::App for ZapFindApp {
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui.small_button(tr(&lang, "copy")).clicked() {
+                                    if ui.small_button(tr("copy")).clicked() {
                                         ui.ctx().copy_text(path.clone());
                                         self.status = format!("Copied: {path}");
                                     }
-                                    if ui.small_button(tr(&lang, "folder")).clicked() {
+                                    if ui.small_button(tr("folder")).clicked() {
                                         self.selected = idx;
                                         self.open_selected_folder();
                                     }
-                                    if ui.small_button(tr(&lang, "open")).clicked() {
+                                    if ui.small_button(tr("open")).clicked() {
                                         self.selected = idx;
                                         self.open_selected();
                                     }
@@ -775,27 +754,27 @@ impl eframe::App for ZapFindApp {
             ui.horizontal(|ui| {
                 let last = match self.last_indexed {
                     Some(ts) => platform::format_timestamp(ts),
-                    None => tr(&lang, "never").to_string(),
+                    None => tr("never").to_string(),
                 };
                 ui.weak(format!(
                     "{}: {} {} · {}: {last} · {} · {}: {} · {}",
-                    tr(&lang, "indexed"),
+                    tr("indexed"),
                     self.indexed_count,
-                    tr(&lang, "files"),
-                    tr(&lang, "last_indexed"),
+                    tr("files"),
+                    tr("last_indexed"),
                     self.status,
-                    tr(&lang, "watch"),
+                    tr("watch"),
                     self.watch_mode,
                     platform::os_name()
                 ));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button(tr(&lang, "reindex")).clicked() {
+                    if ui.small_button(tr("reindex")).clicked() {
                         self.reindex.store(true, Ordering::Relaxed);
                     }
                     let label = if paused_now {
-                        tr(&lang, "resume")
+                        tr("resume")
                     } else {
-                        tr(&lang, "pause")
+                        tr("pause")
                     };
                     if ui.small_button(label).clicked() {
                         let now = !paused_now;
@@ -814,6 +793,18 @@ impl eframe::App for ZapFindApp {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn file_icon_by_type() {
+        assert_eq!(file_icon("/x/photo.jpg", false), "IMG");
+        assert_eq!(file_icon("/x/report.pdf", false), "PDF");
+        assert_eq!(file_icon("/x/notes.txt", false), "TXT");
+        assert_eq!(file_icon("/x/sheet.xlsx", false), "SHEET");
+        assert_eq!(file_icon("/x/main.rs", false), "CODE");
+        assert_eq!(file_icon("/x/archive.zip", false), "ARCHIVE");
+        assert_eq!(file_icon("/x/folder", true), "DIR");
+        assert_eq!(file_icon("/x/unknown.xyz", false), "FILE");
+    }
 
     /// End-to-end worker test (headless, no window): the background worker
     /// loads the saved index, indexes a temp root, and reports a file
@@ -885,8 +876,70 @@ mod tests {
                 Err(_) => {}
             }
         }
+        assert!(saw_second, "watcher never reported second.txt");
+
+        // Rename it — the old name must disappear and the new one appear.
+        std::fs::rename(root.join("second.txt"), root.join("third.txt")).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut saw_third = false;
+        let mut saw_second_removed = false;
+        while Instant::now() < deadline {
+            match rx.recv_timeout(Duration::from_secs(1)) {
+                Ok(IndexMsg::Upsert(entry)) => {
+                    if entry.path.ends_with("third.txt") {
+                        saw_third = true;
+                    }
+                }
+                Ok(IndexMsg::Removed(path)) => {
+                    if path.ends_with("second.txt") {
+                        saw_second_removed = true;
+                    }
+                }
+                Ok(IndexMsg::Snapshot { paths, .. }) => {
+                    if paths.iter().any(|p| p.ends_with("third.txt"))
+                        && !paths.iter().any(|p| p.ends_with("second.txt"))
+                    {
+                        saw_third = true;
+                        saw_second_removed = true;
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => {}
+            }
+            if saw_third && saw_second_removed {
+                break;
+            }
+        }
+        assert!(saw_third, "watcher never reported third.txt after rename");
+        assert!(
+            saw_second_removed,
+            "old name second.txt still in the index after rename"
+        );
+
+        // Delete it — the watcher must report the removal.
+        std::fs::remove_file(root.join("third.txt")).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut saw_removed = false;
+        while Instant::now() < deadline {
+            match rx.recv_timeout(Duration::from_secs(1)) {
+                Ok(IndexMsg::Removed(path)) => {
+                    if path.ends_with("third.txt") {
+                        saw_removed = true;
+                        break;
+                    }
+                }
+                Ok(IndexMsg::Snapshot { paths, .. }) => {
+                    if !paths.iter().any(|p| p.ends_with("third.txt")) {
+                        saw_removed = true;
+                        break;
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => {}
+            }
+        }
         stop.store(true, Ordering::Relaxed);
         let _ = handle.join();
-        assert!(saw_second, "watcher never reported second.txt");
+        assert!(saw_removed, "watcher never reported third.txt as removed");
     }
 }

@@ -92,29 +92,49 @@ fn main() {
         Err(_) => (base.join("dataset"), false),
     };
     let db_path = base.join("zapfind.db");
+    // ZAPFIND_BENCH_REUSE_DB=<path>: use this DB file and keep it
+    // between runs. When it already exists, step 1 (first-index) is
+    // skipped — the run then measures a warm startup (open the saved
+    // DB, load the index) and the RSS of a process that never indexed,
+    // which is what the real app does on a normal launch.
+    let (db_path, reuse_db) = match std::env::var("ZAPFIND_BENCH_REUSE_DB") {
+        Ok(path) => (PathBuf::from(path), true),
+        Err(_) => (db_path, false),
+    };
 
     println!("ZapFind bench — dataset: {count} files in {dataset:?}");
     if !reuse_dataset {
         make_dataset(&dataset, count);
     }
 
-    // 1. First index: walk + store.
-    let t0 = Instant::now();
-    let mut store = Store::open(&db_path).expect("open bench db");
-    let stats =
-        indexer::index_into_store(&dataset, &mut store, false).expect("index bench dataset");
-    let index_time = t0.elapsed();
-    println!(
-        "first-index : {:?} ({} files, {} dirs, {} errors)",
-        index_time, stats.files, stats.dirs, stats.errors
-    );
+    // 1. First index: walk + store (skipped when reusing an existing db).
+    let mut store;
+    if reuse_db && db_path.exists() {
+        println!("first-index : skipped (reused db {db_path:?})");
+        store = Store::open(&db_path).expect("open bench db");
+    } else {
+        let t0 = Instant::now();
+        store = Store::open(&db_path).expect("open bench db");
+        let stats = indexer::index_into_store(&dataset, &mut store).expect("index bench dataset");
+        let index_time = t0.elapsed();
+        println!(
+            "first-index : {:?} ({} files, {} dirs, {} errors)",
+            index_time, stats.files, stats.dirs, stats.errors
+        );
+    }
 
     // 2. Startup: open DB + load all paths into the search engine.
+    // The paths are streamed straight into the engine's arena (no
+    // intermediate Vec<String>), which is how the app loads on a
+    // normal launch — the measured RSS is the engine's steady state.
     drop(store);
     let t0 = Instant::now();
     let store = Store::open(&db_path).expect("reopen bench db");
-    let paths = store.all_paths().expect("load paths");
-    let engine = SearchEngine::new(paths);
+    let mut engine = SearchEngine::new(Vec::new());
+    store
+        .for_each_path(|p| engine.push_path(p))
+        .expect("load paths");
+    engine.shrink_to_fit();
     let startup_time = t0.elapsed();
     println!(
         "startup     : {:?} ({} paths loaded into memory)",
@@ -123,6 +143,10 @@ fn main() {
     );
 
     // 3. Search latency: median over repeated runs per query.
+    // Substring queries are independent. The fuzzy queries below are
+    // seven DIFFERENT queries so they cover different match counts
+    // (from ~0 to ~100k matches at 250k files) — each run is a fresh
+    // full scan; there is no incremental-match cache in the engine.
     for q in queries {
         let mut runs = Vec::new();
         let mut hits = 0;
@@ -138,14 +162,65 @@ fn main() {
             hits
         );
     }
-    // One fuzzy run for comparison.
-    let mut runs = Vec::new();
-    for _ in 0..21 {
+    // Fresh fuzzy searches: SEVEN DIFFERENT queries, one run each
+    // (different match counts, see above).
+    let fuzzy_queries = ["rpt", "pho", "inv", "doc", "nts", "rep", "por"];
+    let mut fresh_runs = Vec::new();
+    let mut fresh_hits = 0;
+    for q in fuzzy_queries {
+        let t0 = Instant::now();
+        let found = engine.search(q, 100);
+        fresh_runs.push(t0.elapsed());
+        fresh_hits = found.len();
+    }
+    println!(
+        "search fuzzy: median {:?} over {} fresh queries ({} hits on last, fuzzy)",
+        median(fresh_runs),
+        fuzzy_queries.len(),
+        fresh_hits
+    );
+    // Diagnostic: fresh single runs for a 0-match and a 1-match query.
+    // If these are fast while the high-match queries above are slow,
+    // the cost scales with the number of matches (sorting), not with
+    // the number of indexed files (scanning).
+    for q in ["zzzqqq", "report-2495"] {
+        let t0 = Instant::now();
+        let found = engine.search(q, 100);
+        println!(
+            "search {q:?}: {:?} ({} hits, fuzzy, fresh, diagnostic)",
+            t0.elapsed(),
+            found.len()
+        );
+    }
+    // Incremental typing: "r" -> "rp" -> "rpt". Every search is a fresh
+    // parallel scan (there is no incremental-match cache), so each step
+    // costs about the same as a fresh search.
+    let mut r_runs = Vec::new();
+    let mut rp_runs = Vec::new();
+    let mut rpt_runs = Vec::new();
+    for _ in 0..7 {
+        let t0 = Instant::now();
+        let _ = engine.search("r", 100);
+        r_runs.push(t0.elapsed());
+        let t0 = Instant::now();
+        let _ = engine.search("rp", 100);
+        rp_runs.push(t0.elapsed());
         let t0 = Instant::now();
         let _ = engine.search("rpt", 100);
-        runs.push(t0.elapsed());
+        rpt_runs.push(t0.elapsed());
     }
-    println!("search \"rpt\": median {:?} (fuzzy)", median(runs));
+    println!(
+        "search \"r\": median {:?} (fuzzy, incremental typing, step 1)",
+        median(r_runs)
+    );
+    println!(
+        "search \"rp\": median {:?} (fuzzy, incremental typing, step 2)",
+        median(rp_runs)
+    );
+    println!(
+        "search \"rpt\": median {:?} (fuzzy, incremental typing, step 3)",
+        median(rpt_runs)
+    );
 
     // 4. Memory + index size (Linux: VmRSS from /proc/self/status).
     println!("db size     : {} bytes", db_size(&db_path));
@@ -158,9 +233,15 @@ fn main() {
     println!("targets     : first-index 250k files ~1-3 min; startup <= 500 ms; search < 50 ms");
 
     // Cleanup: the harness deletes everything it created (a reused
-    // dataset is left alone — the caller owns it).
+    // dataset is left alone — the caller owns it; a reused db is left
+    // alone too, so the next run can skip the first-index step).
     drop(store);
-    if reuse_dataset {
+    if reuse_db {
+        println!("kept db {db_path:?}");
+        if reuse_dataset {
+            println!("kept reused dataset {dataset:?}");
+        }
+    } else if reuse_dataset {
         std::fs::remove_file(&db_path).ok();
         println!("kept reused dataset {dataset:?}");
     } else {

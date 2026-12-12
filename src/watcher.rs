@@ -267,6 +267,30 @@ mod tests {
     }
 
     #[test]
+    fn plan_with_many_real_folders() {
+        // Checklist 7.2 #17 (inotify limit): a real tree with more
+        // folders than the default 8,192-watch budget must fall back to
+        // root-only + rescan, a tree that fits the budget must watch
+        // recursively, and both plans must start a working watcher.
+        let dir = tempfile::tempdir().expect("tempdir");
+        for i in 0..9_000 {
+            std::fs::create_dir_all(dir.path().join(format!("d-{i:04}"))).unwrap();
+        }
+        let root = dir.path().to_path_buf();
+        let small_budget = plan_watches(std::slice::from_ref(&root), 8_192);
+        assert_eq!(small_budget.mode, WatchMode::RootOnlyRescan);
+        assert!(small_budget.folders > 8_192);
+        let big_budget = plan_watches(std::slice::from_ref(&root), 100_000);
+        assert_eq!(big_budget.mode, WatchMode::Recursive);
+        // A recursive watcher can actually be started on the tree (this
+        // VM allows 64,256 watches — 9,000 fit).
+        let (_watcher, _rx) =
+            start_watching_planned(&[root], &big_budget).expect("start recursive watcher");
+        let (_watcher2, _rx2) = start_watching_planned(&[dir.path().to_path_buf()], &small_budget)
+            .expect("start fallback watcher");
+    }
+
+    #[test]
     fn apply_event_create_modify_remove() {
         let dir = tempfile::tempdir().expect("tempdir");
         let file = dir.path().join("hello.txt");

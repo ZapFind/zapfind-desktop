@@ -50,7 +50,7 @@ fn indexing_never_modifies_user_files() {
     let before = snapshot_tree(dir.path());
 
     let mut store = Store::open_in_memory().expect("in-memory store");
-    let stats = indexer::index_into_store(dir.path(), &mut store, false).expect("index fixture");
+    let stats = indexer::index_into_store(dir.path(), &mut store).expect("index fixture");
     assert!(stats.files >= 2, "expected at least the 2 docs files");
 
     let after = snapshot_tree(dir.path());
@@ -61,7 +61,7 @@ fn indexing_never_modifies_user_files() {
 fn excluded_dirs_are_not_indexed() {
     let dir = fixture_tree();
     let mut store = Store::open_in_memory().expect("in-memory store");
-    indexer::index_into_store(dir.path(), &mut store, false).expect("index fixture");
+    indexer::index_into_store(dir.path(), &mut store).expect("index fixture");
     let paths = store.all_paths().expect("all paths");
     assert!(paths.iter().any(|p| p.ends_with("report.pdf")));
     assert!(
@@ -155,4 +155,32 @@ fn store_roundtrip() {
     store.upsert(&entry).expect("upsert");
     assert_eq!(store.count().expect("count"), 1);
     assert_eq!(store.all_paths().expect("paths")[0], "/tmp/report.pdf");
+}
+
+#[test]
+fn index_contains_names_only_no_file_contents() {
+    // Plan §7.2 / privacy audit: the index must never contain file
+    // contents. Index the fixture, then read the raw database bytes and
+    // assert that no fixture file's content appears in them.
+    let dir = fixture_tree();
+    let db_path = dir.path().join("zapfind.db");
+    let mut store = Store::open(&db_path).expect("open store");
+    indexer::index_into_store(dir.path(), &mut store).expect("index fixture");
+    drop(store);
+    let db_bytes = std::fs::read(&db_path).expect("read db");
+    for needle in [
+        b"important report".as_slice(),
+        b"do not touch",
+        b"git config",
+        b"dependency",
+    ] {
+        assert!(
+            !db_bytes.windows(needle.len()).any(|w| w == needle),
+            "file contents leaked into the index database"
+        );
+    }
+    // ...but the names did make it in.
+    let store = Store::open(&db_path).expect("reopen store");
+    let paths = store.all_paths().expect("paths");
+    assert!(paths.iter().any(|p| p.ends_with("report.pdf")));
 }

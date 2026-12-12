@@ -10,7 +10,9 @@ use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 /// A simple 32x32 blue "Z" icon generated in code (the real artwork lives
-/// in `artwork/`; Fase 2 will load the PNG as the tray icon).
+/// in `artwork/`). The icon is generated instead of decoding the PNG so the
+/// binary stays small — no image-decoding crate is bundled for one icon.
+/// The design matches the logo: Swift Blue (#2563EB) "Z" on Deep Charcoal.
 fn fallback_icon_rgba() -> (Vec<u8>, u32, u32) {
     const W: usize = 32;
     const H: usize = 32;

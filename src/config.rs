@@ -43,9 +43,6 @@ pub struct Config {
     /// Global hotkey to show/hide the window, e.g. "Ctrl+Alt+Space".
     #[serde(default = "default_hotkey")]
     pub hotkey: String,
-    /// UI language: "en" or "id".
-    #[serde(default = "default_language")]
-    pub language: String,
     /// How often (seconds) the watcher falls back to a full rescan when it
     /// cannot watch every folder (inotify limit, plan §4.3). 0 disables it.
     #[serde(default = "default_rescan_interval")]
@@ -65,10 +62,6 @@ fn default_hotkey() -> String {
     "Ctrl+Alt+Space".to_string()
 }
 
-fn default_language() -> String {
-    "en".to_string()
-}
-
 fn default_rescan_interval() -> u64 {
     60
 }
@@ -85,7 +78,6 @@ impl Default for Config {
             theme: Theme::default(),
             search_mode: SearchMode::default(),
             hotkey: default_hotkey(),
-            language: default_language(),
             rescan_interval_secs: default_rescan_interval(),
             max_watches: default_max_watches(),
         }
@@ -137,7 +129,6 @@ mod tests {
             theme: Theme::Light,
             search_mode: SearchMode::Fuzzy,
             hotkey: "Ctrl+Shift+Z".to_string(),
-            language: "id".to_string(),
             rescan_interval_secs: 120,
             max_watches: 4_096,
         };
@@ -148,7 +139,6 @@ mod tests {
         assert_eq!(loaded.theme, Theme::Light);
         assert_eq!(loaded.search_mode, SearchMode::Fuzzy);
         assert_eq!(loaded.hotkey, "Ctrl+Shift+Z");
-        assert_eq!(loaded.language, "id");
         assert_eq!(loaded.rescan_interval_secs, 120);
         assert_eq!(loaded.max_watches, 4_096);
     }
@@ -174,5 +164,18 @@ mod tests {
         assert_eq!(loaded.theme, Theme::Light);
         assert_eq!(loaded.rescan_interval_secs, 60);
         assert_eq!(loaded.max_watches, 8_192);
+    }
+
+    #[test]
+    fn config_with_removed_language_field_still_loads() {
+        // Fase 1 configs may contain `language = "id"`; the UI is
+        // English-only since Fase 2, but old configs must keep loading
+        // (serde ignores unknown fields).
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("old-lang.toml");
+        std::fs::write(&path, "theme = \"dark\"\nlanguage = \"id\"\n").unwrap();
+        let loaded = Config::load(&path);
+        assert_eq!(loaded.theme, Theme::Dark);
+        assert_eq!(loaded.hotkey, "Ctrl+Alt+Space");
     }
 }
