@@ -27,7 +27,7 @@ a fixture tree before and after the operation.
 - Benchmark before optimising: use `cargo run --release --bin zapfind-bench`
   and publish honest numbers, including slow ones (see plan §7.1).
 - One focused change per pull request. Describe what you tested, on which OS.
-- English for code and commit messages; Indonesian is welcome in issues.
+- English for code, commit messages, and issues.
 - Be honest about limitations — especially the first-index speed vs
   Everything (see README). Never claim ZapFind is as fast as Everything on
   the first index.
