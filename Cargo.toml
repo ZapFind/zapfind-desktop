@@ -1,0 +1,67 @@
+# ZapFind — instant file search for Windows, Linux, and macOS.
+# Full Rust. No account, no cloud, no telemetry.
+# SPDX-License-Identifier: Apache-2.0
+# Licence: Apache License 2.0 — decided by Mas when he
+# created the repo ZapFind/zapfind-desktop. The repo's LICENSE file is the
+# authoritative copy; this scaffold does NOT ship its own licence file.
+
+[package]
+name = "zapfind-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "ZapFind — free, offline, open-source instant file search for Windows, Linux, and macOS. Find it, fast."
+license = "Apache-2.0"
+repository = "https://github.com/ZapFind/zapfind-desktop"
+authors = ["ZapFind Contributors"]
+keywords = ["search", "file-search", "desktop", "egui", "rust"]
+categories = ["command-line-utilities"]
+rust-version = "1.85"
+
+[lib]
+name = "zapfind_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zapfind"
+path = "src/main.rs"
+
+[[bin]]
+name = "zapfind-bench"
+path = "src/bin/bench.rs"
+
+[dependencies]
+# UI — Full Rust, egui via eframe (plan §4.2, recommended framework).
+eframe = "0.38"
+egui = "0.38"
+
+# Indexing — walk the filesystem (plan §4.3). Read-only: never modifies user files.
+walkdir = "3"
+ignore = "0.4"
+notify = "9"
+
+# Search — fuzzy matching in memory (plan §4.4).
+nucleo = "0.5"
+
+# Storage — local SQLite index, one file (plan §4.5).
+# "bundled" compiles SQLite from source so no system libsqlite3-dev is needed.
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+# Hotkey + tray (plan §4.1, §5.1).
+global-hotkey = "0.11"
+tray-icon = "0.28"
+
+# Config + paths.
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "7"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+# "Super ringan" targets (plan §4.7): binary <= 15 MB, startup <= 500 ms.
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

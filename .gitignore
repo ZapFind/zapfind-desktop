@@ -1,0 +1,20 @@
+# Rust build output
+/target/
+
+# Local index database + config created at runtime (never committed)
+zapfind.db
+zapfind.db-journal
+zapfind.db-wal
+zapfind.db-shm
+config.toml
+*.log
+
+# OS artefacts
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
