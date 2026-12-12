@@ -46,6 +46,15 @@ pub struct Config {
     /// UI language: "en" or "id".
     #[serde(default = "default_language")]
     pub language: String,
+    /// How often (seconds) the watcher falls back to a full rescan when it
+    /// cannot watch every folder (inotify limit, plan §4.3). 0 disables it.
+    #[serde(default = "default_rescan_interval")]
+    pub rescan_interval_secs: u64,
+    /// Inotify watch budget on Linux. When the folder tree needs more
+    /// watches than this, ZapFind watches only the roots and rescans
+    /// periodically instead of failing (plan §4.3).
+    #[serde(default = "default_max_watches")]
+    pub max_watches: usize,
 }
 
 fn default_roots() -> Vec<PathBuf> {
@@ -60,6 +69,14 @@ fn default_language() -> String {
     "en".to_string()
 }
 
+fn default_rescan_interval() -> u64 {
+    60
+}
+
+fn default_max_watches() -> usize {
+    8_192
+}
+
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -69,6 +86,8 @@ impl Default for Config {
             search_mode: SearchMode::default(),
             hotkey: default_hotkey(),
             language: default_language(),
+            rescan_interval_secs: default_rescan_interval(),
+            max_watches: default_max_watches(),
         }
     }
 }
@@ -102,4 +121,58 @@ impl Config {
 pub fn default_config_path() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
     base.join("ZapFind").join("config.toml")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roundtrip_save_load() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("config.toml");
+        let cfg = Config {
+            roots: vec![PathBuf::from("/tmp/zapfind-test-root")],
+            exclude_patterns: vec!["target".to_string()],
+            theme: Theme::Light,
+            search_mode: SearchMode::Fuzzy,
+            hotkey: "Ctrl+Shift+Z".to_string(),
+            language: "id".to_string(),
+            rescan_interval_secs: 120,
+            max_watches: 4_096,
+        };
+        cfg.save(&path).expect("save config");
+        let loaded = Config::load(&path);
+        assert_eq!(loaded.roots, cfg.roots);
+        assert_eq!(loaded.exclude_patterns, cfg.exclude_patterns);
+        assert_eq!(loaded.theme, Theme::Light);
+        assert_eq!(loaded.search_mode, SearchMode::Fuzzy);
+        assert_eq!(loaded.hotkey, "Ctrl+Shift+Z");
+        assert_eq!(loaded.language, "id");
+        assert_eq!(loaded.rescan_interval_secs, 120);
+        assert_eq!(loaded.max_watches, 4_096);
+    }
+
+    #[test]
+    fn missing_or_bad_config_falls_back_to_defaults() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let missing = dir.path().join("nope.toml");
+        assert_eq!(Config::load(&missing).hotkey, "Ctrl+Alt+Space");
+        let bad = dir.path().join("bad.toml");
+        std::fs::write(&bad, "this is [not valid toml").unwrap();
+        let loaded = Config::load(&bad);
+        assert_eq!(loaded.theme, Theme::Dark);
+        assert_eq!(loaded.max_watches, 8_192);
+    }
+
+    #[test]
+    fn old_config_without_new_fields_still_loads() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("old.toml");
+        std::fs::write(&path, "theme = \"light\"\nhotkey = \"Ctrl+Alt+Space\"\n").unwrap();
+        let loaded = Config::load(&path);
+        assert_eq!(loaded.theme, Theme::Light);
+        assert_eq!(loaded.rescan_interval_secs, 60);
+        assert_eq!(loaded.max_watches, 8_192);
+    }
 }

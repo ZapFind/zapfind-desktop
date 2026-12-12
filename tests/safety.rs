@@ -75,6 +75,74 @@ fn excluded_dirs_are_not_indexed() {
 }
 
 #[test]
+fn index_roots_never_modifies_user_files() {
+    // Fase 1 full path: multi-root indexing + pruning of deleted files.
+    let dir = fixture_tree();
+    let before = snapshot_tree(dir.path());
+
+    let mut store = Store::open_in_memory().expect("in-memory store");
+    let paused = std::sync::atomic::AtomicBool::new(false);
+    let roots = vec![dir.path().to_path_buf()];
+    indexer::index_roots(&roots, &[], &mut store, &paused).expect("index roots");
+    assert!(store.count().expect("count") >= 2);
+
+    let after = snapshot_tree(dir.path());
+    assert_eq!(before, after, "a user file changed during index_roots");
+}
+
+#[test]
+fn watcher_events_never_modify_user_files() {
+    // Fase 1 watcher: create/modify/remove events only write ZapFind's
+    // own SQLite database, never the watched files.
+    use notify::event::{CreateKind, DataChange, EventAttributes, ModifyKind, RemoveKind};
+    use zapfind_desktop::watcher::{apply_event, WatchOutcome};
+
+    let dir = fixture_tree();
+    let before = snapshot_tree(dir.path());
+    let file = dir.path().join("docs/report.pdf");
+    let mut store = Store::open_in_memory().expect("in-memory store");
+
+    let mk = |kind: notify::EventKind, paths: Vec<PathBuf>| notify::Event {
+        kind,
+        paths,
+        attrs: EventAttributes::new(),
+    };
+    let out = apply_event(
+        &mut store,
+        &mk(
+            notify::EventKind::Create(CreateKind::File),
+            vec![file.clone()],
+        ),
+    )
+    .expect("apply create");
+    assert!(matches!(out, WatchOutcome::Upserted(_)));
+    let out = apply_event(
+        &mut store,
+        &mk(
+            notify::EventKind::Modify(ModifyKind::Data(DataChange::Content)),
+            vec![file.clone()],
+        ),
+    )
+    .expect("apply modify");
+    assert!(matches!(out, WatchOutcome::Upserted(_)));
+    let out = apply_event(
+        &mut store,
+        &mk(
+            notify::EventKind::Remove(RemoveKind::File),
+            vec![file.clone()],
+        ),
+    )
+    .expect("apply remove");
+    assert!(matches!(out, WatchOutcome::Removed(_)));
+
+    let after = snapshot_tree(dir.path());
+    assert_eq!(before, after, "a user file changed during watcher events");
+    // The file still exists on disk — the watcher only removed its index row.
+    assert!(file.exists());
+    assert_eq!(store.count().expect("count"), 0);
+}
+
+#[test]
 fn store_roundtrip() {
     let store = Store::open_in_memory().expect("in-memory store");
     let entry = zapfind_desktop::store::FileEntry {

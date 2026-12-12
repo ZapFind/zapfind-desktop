@@ -25,7 +25,16 @@ The first index happens once. After that, ZapFind loads the saved index from dis
 
 ## Status
 
-Fase 0 — foundation. The scaffold builds and shows an empty search window. Indexing, live watching, hotkey, and tray land in Fase 1. See `docs/index-format.md` for the index specification.
+Fase 1 — core, done locally (12 Dec 2026). The app loads the saved
+SQLite index at startup, indexes in a background thread, watches live
+for file changes (with an inotify-limit fallback on Linux), and searches
+instantly (substring + fuzzy via nucleo) in a virtualised egui list —
+open file / open folder / copy path, global hotkey, tray icon, and a
+settings panel (folders, excludes, theme, search mode, hotkey, language,
+rescan interval) saved to a local TOML file. See
+`docs/fase-1-verification.md` for the measured results. GUI has not been
+seen on a real screen yet (headless VM) and Windows/macOS builds are
+untested — Fase 2 work.
 
 ## Roadmap
 

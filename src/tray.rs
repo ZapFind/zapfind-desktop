@@ -39,7 +39,7 @@ fn fallback_icon_rgba() -> (Vec<u8>, u32, u32) {
     (rgba, W as u32, H as u32)
 }
 
-/// Build the tray icon with Open / Quit menu items.
+/// Build the tray icon with Open / Pause indexing / Quit menu items.
 /// Returns an error string (not a panic) when no system tray is available.
 pub fn build_tray() -> Result<TrayIcon, String> {
     let (rgba, w, h) = fallback_icon_rgba();
@@ -47,8 +47,10 @@ pub fn build_tray() -> Result<TrayIcon, String> {
 
     let menu = Menu::new();
     let open_item = MenuItem::with_id("open", "Open ZapFind", true, None);
+    let pause_item = MenuItem::with_id("pause", "Pause indexing", true, None);
     let quit_item = MenuItem::with_id("quit", "Quit", true, None);
     menu.append(&open_item).map_err(|e| e.to_string())?;
+    menu.append(&pause_item).map_err(|e| e.to_string())?;
     menu.append(&quit_item).map_err(|e| e.to_string())?;
 
     TrayIconBuilder::new()

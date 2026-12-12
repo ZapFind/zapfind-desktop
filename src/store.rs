@@ -141,6 +141,85 @@ impl Store {
             .query_row("SELECT COUNT(*) FROM files", [], |row| row.get(0))
     }
 
+    /// All indexed entries (path + metadata), for loading the in-memory
+    /// search index together with the size / modified time shown in the UI.
+    pub fn all_entries(&self) -> Result<Vec<FileEntry>, rusqlite::Error> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT path, name, size, modified, is_dir FROM files ORDER BY path")?;
+        let rows = stmt.query_map([], |row| {
+            Ok(FileEntry {
+                path: row.get(0)?,
+                name: row.get(1)?,
+                size: row.get::<_, i64>(2)? as u64,
+                modified: row.get(3)?,
+                is_dir: row.get(4)?,
+            })
+        })?;
+        rows.collect()
+    }
+
+    /// Read a `meta` value (e.g. `last_indexed` Unix timestamp).
+    pub fn get_meta(&self, key: &str) -> Result<Option<String>, rusqlite::Error> {
+        let mut stmt = self.conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
+        let mut rows = stmt.query(params![key])?;
+        match rows.next()? {
+            Some(row) => Ok(Some(row.get(0)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Write a `meta` value. Only touches ZapFind's own database.
+    pub fn set_meta(&self, key: &str, value: &str) -> Result<(), rusqlite::Error> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
+    /// Unix timestamp (seconds) of the last completed index run, if any.
+    pub fn last_indexed(&self) -> Result<Option<i64>, rusqlite::Error> {
+        Ok(self.get_meta("last_indexed")?.and_then(|v| v.parse().ok()))
+    }
+
+    pub fn set_last_indexed(&self, unix_secs: i64) -> Result<(), rusqlite::Error> {
+        self.set_meta("last_indexed", &unix_secs.to_string())
+    }
+
+    /// Delete an entry and every entry below it (used when a watched folder
+    /// is deleted). Only touches ZapFind's own database.
+    pub fn remove_prefix(&self, prefix: &str) -> Result<(), rusqlite::Error> {
+        let like = format!("{prefix}/%");
+        self.conn.execute(
+            "DELETE FROM files WHERE path = ?1 OR path LIKE ?2",
+            params![prefix, like],
+        )?;
+        Ok(())
+    }
+
+    /// Delete indexed entries under `root` whose file/folder no longer
+    /// exists on disk (changes that happened while ZapFind was closed —
+    /// plan §4.3). Returns how many rows were removed. This only reads
+    /// user files' existence and only writes ZapFind's own database.
+    pub fn prune_missing(&self, root: &Path) -> Result<u64, rusqlite::Error> {
+        let root_str = root.to_string_lossy().into_owned();
+        let paths = self.all_paths()?;
+        let mut missing: Vec<String> = Vec::new();
+        for path in paths {
+            if (path == root_str || path.starts_with(&format!("{root_str}/")))
+                && !Path::new(&path).exists()
+            {
+                missing.push(path);
+            }
+        }
+        let removed = missing.len() as u64;
+        for path in &missing {
+            self.remove(path)?;
+        }
+        Ok(removed)
+    }
+
     /// All indexed paths, for loading the in-memory search index.
     pub fn all_paths(&self) -> Result<Vec<String>, rusqlite::Error> {
         let mut stmt = self.conn.prepare("SELECT path FROM files ORDER BY path")?;
