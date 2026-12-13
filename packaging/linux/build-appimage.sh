@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the ZapFind AppImage for Linux (x86_64) from the local release binary.
 # Usage: packaging/linux/build-appimage.sh [version] [output-dir]
-# Defaults: version 0.1.0, output dist/
+# Defaults: version 0.2.0, output dist/
 # Requires: appimagetool (downloaded automatically if APPIMAGETOOL is not set),
 #   mksquashfs (squashfs-tools). No FUSE is needed to build; to run the
 #   AppImage on a system without FUSE, use --appimage-extract-and-run.
@@ -9,7 +9,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 OUTDIR="${2:-dist}"
 BIN="target/release/zapfind"
 
@@ -59,7 +59,7 @@ cat > "$APPDIR/usr/share/metainfo/io.github.ZapFind.zapfind-desktop.appdata.xml"
   <url type="homepage">https://github.com/ZapFind/zapfind-desktop</url>
   <releases>
     <release version="$VERSION" date="2026-12-13">
-      <description><p>First public release (v0.1.0).</p></description>
+      <description><p>macOS support and the Windows installer.</p></description>
     </release>
   </releases>
 </component>
