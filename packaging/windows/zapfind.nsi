@@ -1,5 +1,6 @@
 ; ZapFind installer for Windows (NSIS).
-; Built in CI on windows-latest, where NSIS is preinstalled.
+; Built in CI on windows-latest, where the release workflow installs
+; NSIS with Chocolatey first (choco install nsis).
 ; If makensis is not available, the release workflow ships the
 ; portable .zip only - no installer is faked.
 ; SPDX-License-Identifier: Apache-2.0
