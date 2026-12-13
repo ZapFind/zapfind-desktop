@@ -70,9 +70,10 @@ uses the native APIs and the renderer choice is the same glow backend.
 
 ## Release artifacts
 
-Fase 3 produces the GitHub Release v0.1.0 artifacts: Windows portable
-`.zip` + NSIS installer, Linux AppImage + `.deb`, each with a SHA-256
+The release workflow produces the GitHub Release artifacts: Windows
+portable `.zip` + NSIS installer (`.exe`), Linux AppImage + `.deb`, and
+a macOS `.dmg` (Apple Silicon, unsigned) — each with a SHA-256
 checksum. See [`packaging/README.md`](../packaging/README.md) for the
 scripts, the release workflow (`.github/workflows/release.yml`), and
-what was verified where. There is no macOS `.dmg` in v0.1.0 — macOS is
-roadmap-only (see `README.md`).
+what was verified where. v0.1.0 shipped Windows + Linux only (no
+installer, no `.dmg`); the installer and the `.dmg` arrived in v0.2.0.

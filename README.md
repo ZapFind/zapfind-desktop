@@ -1,14 +1,29 @@
+<div align="center">
+
+<img src="artwork/logo-app.png" alt="ZapFind logo" width="128" />
+
 # ZapFind
 
 **Find it, fast.**
 
+*Everything, for everyone. On every desktop.*
+
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![CI](https://github.com/ZapHive/zapfind-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/ZapHive/zapfind-desktop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ZapHive/zapfind-desktop?include_prereleases)](https://github.com/ZapHive/zapfind-desktop/releases)
+[![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.2.0)
+[![Linux](https://img.shields.io/badge/Linux-.deb%20%7C%20AppImage-FCC624?logo=linux)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.2.0)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.2.0)
 
-ZapFind is a free, offline, open-source instant file search for Windows
-and Linux. Type a file name, see it instantly. No account, no cloud, no
-telemetry. Just fast, lightweight Rust. macOS support is on the roadmap —
-it is not in v0.1.0.
+**Free, offline, open-source instant file search for Windows, Linux, and macOS.**
+Type a file name, see it instantly. No account, no cloud, no telemetry.
+Just fast, lightweight Rust.
+
+[Download v0.2.0 (Beta)](#download--v020-beta) · [Why ZapFind?](#why-zapfind) · [Screenshots](#screenshots) · [Usage](#usage) · [Benchmarks](#measured-performance)
+
+</div>
+
+---
 
 ![ZapFind demo — type "rep", the result appears instantly](docs/screenshots/demo.gif)
 
@@ -17,12 +32,11 @@ it is not in v0.1.0.
 Everything (voidtools) is the fastest file search on Windows — but it is
 Windows-only and closed-source. FSearch is Linux-only. Spotlight is
 macOS-only. There is no single free, open-source, instant file search
-that runs on more than one desktop. ZapFind is that app — for Windows
-and Linux today, with macOS on the roadmap.
+that runs on more than one desktop. **ZapFind is that app — one app, three
+desktops.**
 
 - **Free and open-source** — Apache-2.0.
-- **Windows and Linux in v0.1.0** — one Rust codebase; macOS is on the
-  roadmap (see below), not in this release.
+- **Windows, Linux, and macOS** — one Rust codebase, one search.
 - **Full Rust, super lightweight** — egui UI, no Electron, no webview.
   Measured: 12.7 MB binary, 40 MB idle memory at 250,000 files,
   165 ms startup.
@@ -31,22 +45,28 @@ and Linux today, with macOS on the roadmap.
   network calls — verified with `strace` (zero network syscalls) and by
   dependency audit.
 
-## Download — v0.1.0 (Beta)
+## Download — v0.2.0 (Beta)
 
-**v0.1.0 is out as a beta pre-release** (13 Dec 2026):
-[ZapFind v0.1.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.1.0).
-Three packages, plus `SHA256SUMS` — verify before installing
-(`sha256sum -c SHA256SUMS` on Linux).
+**v0.2.0 is out as a beta pre-release** (13 Dec 2026):
+[ZapFind v0.2.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.2.0).
+Five packages, plus `SHA256SUMS` — verify before installing
+(`sha256sum -c SHA256SUMS` on Linux/macOS,
+`Get-FileHash` on Windows).
 
-| Package | Platform | Install |
-|---|---|---|
-| [ZapFind-0.1.0-windows-x86_64.zip](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-windows-x86_64.zip) | Windows 10/11, 64-bit | Unzip anywhere, run `zapfind.exe` |
-| [zapfind_0.1.0_amd64.deb](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/zapfind_0.1.0_amd64.deb) | Debian / Ubuntu, 64-bit | `sudo dpkg -i zapfind_0.1.0_amd64.deb` |
-| [ZapFind-0.1.0-x86_64.AppImage](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-x86_64.AppImage) | Linux, 64-bit | `chmod +x ZapFind-0.1.0-x86_64.AppImage` and run it (on systems without FUSE, use `--appimage-extract-and-run`) |
+| Package | Platform | Size | Install |
+|---|---|---|---|
+| [ZapFind-0.2.0-windows-x86_64-setup.exe](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/ZapFind-0.2.0-windows-x86_64-setup.exe) | Windows 10/11, 64-bit | 3.0 MB | Run the installer — Start Menu shortcuts and an uninstaller included |
+| [ZapFind-0.2.0-windows-x86_64.zip](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/ZapFind-0.2.0-windows-x86_64.zip) | Windows 10/11, 64-bit | 4.0 MB | Unzip anywhere, run `zapfind.exe` |
+| [zapfind_0.2.0_amd64.deb](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/zapfind_0.2.0_amd64.deb) | Debian / Ubuntu, 64-bit | 4.8 MB | `sudo dpkg -i zapfind_0.2.0_amd64.deb` |
+| [ZapFind-0.2.0-x86_64.AppImage](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/ZapFind-0.2.0-x86_64.AppImage) | Linux, 64-bit | 6.5 MB | `chmod +x ZapFind-0.2.0-x86_64.AppImage` and run it (on systems without FUSE, use `--appimage-extract-and-run`) |
+| [ZapFind-0.2.0-arm64.dmg](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/ZapFind-0.2.0-arm64.dmg) | macOS 11+, Apple Silicon | 4.4 MB | Open the `.dmg`, drag ZapFind to Applications |
+| [SHA256SUMS](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.2.0/SHA256SUMS) | — | — | Checksums for all five packages |
 
-No Windows installer (`.exe`) in v0.1.0 — Windows ships as a portable
-`.zip` for now. No macOS `.dmg` in v0.1.0 — macOS is on the roadmap,
-not in this release.
+> **macOS note:** the `.dmg` is **not code-signed or notarized**
+> (no Apple Developer certificate yet). Gatekeeper will warn on first
+> launch — right-click (or Control-click) the app and choose **Open**.
+> Apple Silicon only; there is no Intel build in v0.2.0. The macOS
+> package is built in CI and has not yet been run on a real Mac.
 
 ### Build from source
 
@@ -65,7 +85,7 @@ without one the app runs without a tray icon. See
 
 ## Screenshots
 
-Real renders of the v0.1.0 app, captured under Xvfb on Linux with sample
+Real renders of the app, captured under Xvfb on Linux with sample
 files only (no window manager, so no title bar). Dark theme, search
 results for `rep`:
 
@@ -128,7 +148,7 @@ from disk and searches in memory — as instant as Everything. A Windows
 MFT mode (optional, needs admin) is planned for v1.1 to close this gap
 on Windows.
 
-## Features (v0.1.0)
+## Features (v0.2.0)
 
 - Instant substring and fuzzy search (file names first, folder names via
   substring fallback).
@@ -136,7 +156,8 @@ on Windows.
 - Global hotkey to show/hide the window; system tray icon with menu.
 - Live watcher: files created, renamed, or deleted while the app runs
   appear/disappear in results (Linux inotify, with a fallback strategy
-  when the watch limit is reached; Windows ReadDirectoryChangesW).
+  when the watch limit is reached; Windows ReadDirectoryChangesW;
+  macOS FSEvents).
 - Settings: search roots, exclude patterns, dark/light theme, search
   mode, hotkey, rescan interval — saved to a local TOML file.
 - Dark/light theme, file-type icons, clear empty states and error
@@ -170,14 +191,10 @@ See [`SECURITY.md`](SECURITY.md) for how to report a security issue.
 
 ## Roadmap
 
-What is **not** in v0.1.0 yet. These are planned, not shipped — do not
+What is **not** in v0.2.0 yet. These are planned, not shipped — do not
 expect them in this release.
 
-- **macOS support — not yet available.** No macOS `.dmg` in v0.1.0, no
-  macOS build in CI yet. A macOS release (Apple Silicon `.dmg`) is
-  planned after v0.1.0, once the macOS build is set up and verified on
-  a real Mac.
-- **Screen-reader support (AccessKit) — not yet available.** The v0.1.0
+- **Screen-reader support (AccessKit) — not yet available.** The v0.2.0
   UI is not readable by screen readers (NVDA, JAWS, VoiceOver, Orca):
   AccessKit is not enabled in the current glow-renderer build. Screen
   reader support is planned for a later release. Until then, ZapFind
@@ -186,24 +203,25 @@ expect them in this release.
   that reads the NTFS Master File Table (needs admin) to close the
   first-index gap with Everything.
 - **Full / Extended UI (later)** — prettier UI, possibly GPUI, extra
-  features. Only after v0.1.0 is finished and running smoothly. No
+  features. Only after v0.2.0 is finished and running smoothly. No
   scope creep before then.
 
 The product name is ZapFind — always, in every place.
 
 ## Status
 
-**v0.1.0 (Beta) is released** — 13 Dec 2026, as a GitHub pre-release:
-[ZapFind v0.1.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.1.0).
-Windows and Linux CI are green, all 47 tests pass (41 library + 6
-safety), the release workflow builds and uploads the Windows portable
-`.zip`, the Linux `.deb`, and the AppImage, and the Linux release
+**v0.2.0 (Beta) is released** — 13 Dec 2026, as a GitHub pre-release:
+[ZapFind v0.2.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.2.0).
+Windows, Linux, and macOS CI are green, all 47 tests pass (41 library +
+6 safety), and the release workflow builds and uploads the Windows
+installer (`.exe`) and portable `.zip`, the Linux `.deb` and AppImage,
+and the macOS `.dmg` (Apple Silicon, unsigned). The Linux release
 binary was scanned clean on VirusTotal (0/62). See
 [`docs/fase-2-verification.md`](docs/fase-2-verification.md) for the
 full verification record, including what is **not** verified yet: no
 clean-machine test on Windows or macOS, no real-desktop end-to-end test
-of open file/folder, copy path, hotkey, or tray, no Windows installer
-yet, and no macOS build at all.
+of open file/folder, copy path, hotkey, or tray on a real Mac, and the
+macOS package has not yet been run on a real Mac.
 
 ## Contributing
 
