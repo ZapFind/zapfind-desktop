@@ -31,4 +31,4 @@ A Windows MFT mode is planned for v1.1.
 macOS support and screen-reader support are on the roadmap, not in
 v0.1.0. Contributions welcome — see CONTRIBUTING.md in the repo.
 
-Repo: https://github.com/ZapFind/zapfind-desktop
+Repo: https://github.com/ZapHive/zapfind-desktop

@@ -3,7 +3,7 @@
 **Find it, fast.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![CI](https://github.com/ZapFind/zapfind-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/ZapFind/zapfind-desktop/actions/workflows/ci.yml)
+[![CI](https://github.com/ZapHive/zapfind-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/ZapHive/zapfind-desktop/actions/workflows/ci.yml)
 
 ZapFind is a free, offline, open-source instant file search for Windows
 and Linux. Type a file name, see it instantly. No account, no cloud, no
@@ -34,15 +34,15 @@ and Linux today, with macOS on the roadmap.
 ## Download — v0.1.0 (Beta)
 
 **v0.1.0 is out as a beta pre-release** (13 Dec 2026):
-[ZapFind v0.1.0 (Beta)](https://github.com/ZapFind/zapfind-desktop/releases/tag/v0.1.0).
+[ZapFind v0.1.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.1.0).
 Three packages, plus `SHA256SUMS` — verify before installing
 (`sha256sum -c SHA256SUMS` on Linux).
 
 | Package | Platform | Install |
 |---|---|---|
-| [ZapFind-0.1.0-windows-x86_64.zip](https://github.com/ZapFind/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-windows-x86_64.zip) | Windows 10/11, 64-bit | Unzip anywhere, run `zapfind.exe` |
-| [zapfind_0.1.0_amd64.deb](https://github.com/ZapFind/zapfind-desktop/releases/download/v0.1.0/zapfind_0.1.0_amd64.deb) | Debian / Ubuntu, 64-bit | `sudo dpkg -i zapfind_0.1.0_amd64.deb` |
-| [ZapFind-0.1.0-x86_64.AppImage](https://github.com/ZapFind/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-x86_64.AppImage) | Linux, 64-bit | `chmod +x ZapFind-0.1.0-x86_64.AppImage` and run it (on systems without FUSE, use `--appimage-extract-and-run`) |
+| [ZapFind-0.1.0-windows-x86_64.zip](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-windows-x86_64.zip) | Windows 10/11, 64-bit | Unzip anywhere, run `zapfind.exe` |
+| [zapfind_0.1.0_amd64.deb](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/zapfind_0.1.0_amd64.deb) | Debian / Ubuntu, 64-bit | `sudo dpkg -i zapfind_0.1.0_amd64.deb` |
+| [ZapFind-0.1.0-x86_64.AppImage](https://github.com/ZapHive/zapfind-desktop/releases/download/v0.1.0/ZapFind-0.1.0-x86_64.AppImage) | Linux, 64-bit | `chmod +x ZapFind-0.1.0-x86_64.AppImage` and run it (on systems without FUSE, use `--appimage-extract-and-run`) |
 
 No Windows installer (`.exe`) in v0.1.0 — Windows ships as a portable
 `.zip` for now. No macOS `.dmg` in v0.1.0 — macOS is on the roadmap,
@@ -194,7 +194,7 @@ The product name is ZapFind — always, in every place.
 ## Status
 
 **v0.1.0 (Beta) is released** — 13 Dec 2026, as a GitHub pre-release:
-[ZapFind v0.1.0 (Beta)](https://github.com/ZapFind/zapfind-desktop/releases/tag/v0.1.0).
+[ZapFind v0.1.0 (Beta)](https://github.com/ZapHive/zapfind-desktop/releases/tag/v0.1.0).
 Windows and Linux CI are green, all 47 tests pass (41 library + 6
 safety), the release workflow builds and uploads the Windows portable
 `.zip`, the Linux `.deb`, and the AppImage, and the Linux release

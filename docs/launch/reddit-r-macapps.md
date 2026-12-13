@@ -23,7 +23,7 @@ available for macOS (Apple Silicon `.dmg`), alongside Windows and Linux.
   startup, search latency, memory, binary size. Do not copy the Linux
   numbers — measure on a Mac.]
 
-Repo: https://github.com/ZapFind/zapfind-desktop — Apache-2.0.
+Repo: https://github.com/ZapHive/zapfind-desktop — Apache-2.0.
 
 ### Before posting this draft
 

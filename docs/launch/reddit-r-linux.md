@@ -32,4 +32,4 @@ reading the NTFS MFT. It happens once; after that, searches are instant.
 macOS support and screen-reader support are on the roadmap, not in
 v0.1.0.
 
-Repo: https://github.com/ZapFind/zapfind-desktop — Apache-2.0.
+Repo: https://github.com/ZapHive/zapfind-desktop — Apache-2.0.

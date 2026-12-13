@@ -2,7 +2,7 @@
 # Full Rust. No account, no cloud, no telemetry.
 # SPDX-License-Identifier: Apache-2.0
 # Licence: Apache License 2.0 — decided by Mas when he
-# created the repo ZapFind/zapfind-desktop. The repo's LICENSE file is the
+# created the repo ZapHive/zapfind-desktop. The repo's LICENSE file is the
 # authoritative copy; this scaffold does NOT ship its own licence file.
 
 [package]
@@ -11,7 +11,7 @@ version = "0.2.0"
 edition = "2021"
 description = "ZapFind — free, offline, open-source instant file search for Windows, Linux, and macOS. Find it, fast."
 license = "Apache-2.0"
-repository = "https://github.com/ZapFind/zapfind-desktop"
+repository = "https://github.com/ZapHive/zapfind-desktop"
 authors = ["ZapFind Contributors"]
 keywords = ["search", "file-search", "desktop", "egui", "rust"]
 categories = ["command-line-utilities"]

@@ -5,7 +5,7 @@ ZapFind is licensed under the Apache License 2.0.
 ## Reporting a vulnerability
 
 Please report security issues privately via a GitHub Security Advisory on the
-`ZapFind/zapfind-desktop` repository (Security → Report a vulnerability).
+`ZapHive/zapfind-desktop` repository (Security → Report a vulnerability).
 Do not open a public issue for a vulnerability.
 
 Include: what the issue is, how to reproduce it, and what you think the

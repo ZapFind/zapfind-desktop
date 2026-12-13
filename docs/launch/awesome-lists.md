@@ -11,7 +11,7 @@ Repo: https://github.com/rust-unofficial/awesome-rust
 Suggested entry (under the appropriate GUI / applications section;
 follow the list's format exactly when submitting):
 
-- [ZapFind](https://github.com/ZapFind/zapfind-desktop) — Free,
+- [ZapFind](https://github.com/ZapHive/zapfind-desktop) — Free,
   offline, open-source instant file search for Windows and Linux,
   in Full Rust (egui). Apache-2.0.
 
@@ -27,7 +27,7 @@ Repo: https://github.com/awesome-selfhosted/awesome-selfhosted
 Suggested entry (under File Management / search, following the list's
 format — name, demo link if any, description, licence):
 
-- [ZapFind](https://github.com/ZapFind/zapfind-desktop) — Instant file
+- [ZapFind](https://github.com/ZapHive/zapfind-desktop) — Instant file
   search for the desktop. Free, offline, open-source; no account, no
   cloud, no telemetry. `Apache-2.0` `Rust`
 

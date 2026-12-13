@@ -56,7 +56,7 @@ cat > "$APPDIR/usr/share/metainfo/io.github.ZapFind.zapfind-desktop.appdata.xml"
     telemetry. It indexes file names only, never file contents, and
     never modifies, deletes, or moves user files.</p>
   </description>
-  <url type="homepage">https://github.com/ZapFind/zapfind-desktop</url>
+  <url type="homepage">https://github.com/ZapHive/zapfind-desktop</url>
   <releases>
     <release version="$VERSION" date="2026-12-13">
       <description><p>macOS support and the Windows installer.</p></description>

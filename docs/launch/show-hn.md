@@ -10,7 +10,7 @@ Show HN: ZapFind – Free, open-source instant file search for Windows and Linux
 
 ## URL
 
-https://github.com/ZapFind/zapfind-desktop
+https://github.com/ZapHive/zapfind-desktop
 
 ## Text (first comment, posted by the author right after submitting)
 

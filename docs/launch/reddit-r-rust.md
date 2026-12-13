@@ -33,5 +33,5 @@ v0.1.0 ships Windows (installer + portable .zip) and Linux (`.deb` +
 AppImage). macOS support and screen-reader support are on the roadmap,
 not in this release.
 
-Repo: https://github.com/ZapFind/zapfind-desktop — Apache-2.0.
+Repo: https://github.com/ZapHive/zapfind-desktop — Apache-2.0.
 Feedback and issues welcome.

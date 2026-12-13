@@ -44,8 +44,8 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: amd64
-Maintainer: ZapFind Contributors <https://github.com/ZapFind/zapfind-desktop>
-Homepage: https://github.com/ZapFind/zapfind-desktop
+Maintainer: ZapFind Contributors <https://github.com/ZapHive/zapfind-desktop>
+Homepage: https://github.com/ZapHive/zapfind-desktop
 Depends: libc6, libgcc-s1, libx11-6, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libgl1, libegl1, libwayland-client0
 Description: Instant file search for the desktop
  ZapFind is a free, offline, open-source instant file search.
