@@ -35,6 +35,10 @@ jobs:
           $ver = $env:GITHUB_REF_NAME.TrimStart("v")
           .\packaging\windows\make-portable.ps1 -Version $ver
 
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis -y
+
       - name: Build NSIS installer (if NSIS is available)
         shell: pwsh
         run: |
