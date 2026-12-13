@@ -1,7 +1,7 @@
-# ZapFind release workflow — v0.1.0 packages (Windows + Linux only).
+# ZapFind release workflow - v0.1.0 packages (Windows + Linux only).
 # macOS is roadmap-only and is NOT built here; see README.md.
 # This file is only a local change in this run. It takes effect when it
-# reaches main (via PR — the GitHub App cannot push workflow files
+# reaches main (via PR - the GitHub App cannot push workflow files
 # directly) and it only creates a GitHub Release when a v* tag is pushed.
 # SPDX-License-Identifier: Apache-2.0
 name: Release
@@ -30,24 +30,24 @@ jobs:
         run: cargo build --release
 
       - name: Build portable .zip
-        shell: powershell
+        shell: pwsh
         run: |
           $ver = $env:GITHUB_REF_NAME.TrimStart("v")
           .\packaging\windows\make-portable.ps1 -Version $ver
 
       - name: Build NSIS installer (if NSIS is available)
-        shell: powershell
+        shell: pwsh
         run: |
           $ver = $env:GITHUB_REF_NAME.TrimStart("v")
           $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
           if (Test-Path $makensis) {
             & $makensis /DVERSION=$ver .\packaging\windows\zapfind.nsi
           } else {
-            Write-Warning "makensis not found — shipping the portable .zip only, no installer is faked"
+            Write-Warning "makensis not found - shipping the portable .zip only, no installer is faked"
           }
 
       - name: Checksums
-        shell: powershell
+        shell: pwsh
         run: |
           Get-ChildItem dist -File | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
@@ -82,8 +82,11 @@ jobs:
       - name: Build .deb and AppImage
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          ./packaging/linux/build-deb.sh "$VERSION" dist
-          ./packaging/linux/build-appimage.sh "$VERSION" dist
+          # Run through sh: the scripts are mode 644 in the repo
+          # (snapshot pushes do not preserve the executable bit),
+          # so ./script.sh would fail with "Permission denied".
+          sh packaging/linux/build-deb.sh "$VERSION" dist
+          sh packaging/linux/build-appimage.sh "$VERSION" dist
 
       - name: Checksums
         run: |

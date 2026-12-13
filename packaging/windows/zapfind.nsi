@@ -1,7 +1,7 @@
 ; ZapFind installer for Windows (NSIS).
 ; Built in CI on windows-latest, where NSIS is preinstalled.
 ; If makensis is not available, the release workflow ships the
-; portable .zip only — no installer is faked.
+; portable .zip only - no installer is faked.
 ; SPDX-License-Identifier: Apache-2.0
 !define APPNAME "ZapFind"
 !ifndef VERSION

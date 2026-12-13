@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $exe = Join-Path $root "target\release\zapfind.exe"
 if (-not (Test-Path $exe)) {
-    throw "zapfind.exe not found at $exe — run 'cargo build --release' first"
+    throw "zapfind.exe not found at $exe - run 'cargo build --release' first"
 }
 
 $stage = Join-Path $env:TEMP "zapfind-portable-$Version"
@@ -19,7 +19,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 Copy-Item $exe (Join-Path $stage "zapfind.exe")
 @"
-ZapFind $Version — instant file search. Find it, fast.
+ZapFind $Version - instant file search. Find it, fast.
 
 Run zapfind.exe. No installer needed. ZapFind is free, offline,
 open-source (Apache-2.0) software: https://github.com/ZapFind/zapfind-desktop
