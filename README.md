@@ -2,22 +2,103 @@
 
 **Find it, fast.**
 
-ZapFind is a free, offline, open-source instant file search for Windows, Linux, and macOS. Type a file name, see it instantly — on every desktop. No account, no cloud, no telemetry. Just fast, lightweight Rust.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/ZapFind/zapfind-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/ZapFind/zapfind-desktop/actions/workflows/ci.yml)
 
-**License: Apache-2.0** — see `LICENSE` in this repository.
+ZapFind is a free, offline, open-source instant file search for Windows
+and Linux. Type a file name, see it instantly. No account, no cloud, no
+telemetry. Just fast, lightweight Rust. macOS support is on the roadmap —
+it is not in v0.1.0.
+
+![ZapFind demo — type "rep", the result appears instantly](docs/screenshots/demo.gif)
 
 ## Why ZapFind?
 
-Everything (voidtools) is the fastest file search on Windows — but it is Windows-only and closed-source. FSearch is Linux-only. Spotlight is macOS-only. There is no single free, open-source, instant file search that runs on all three desktops. ZapFind is that app.
+Everything (voidtools) is the fastest file search on Windows — but it is
+Windows-only and closed-source. FSearch is Linux-only. Spotlight is
+macOS-only. There is no single free, open-source, instant file search
+that runs on more than one desktop. ZapFind is that app — for Windows
+and Linux today, with macOS on the roadmap.
 
 - **Free and open-source** — Apache-2.0.
-- **Three operating systems** — Windows, Linux, and macOS from one Rust codebase.
-- **Full Rust, super lightweight** — egui UI, no Electron, no webview. Measured: 12.7 MB binary, 40 MB idle memory at 250,000 files, 165 ms startup.
-- **Offline and private** — your file names never leave your computer. We index names, not contents. We never read inside your files. No network calls — verified with `strace` (zero network syscalls) and by dependency audit.
+- **Windows and Linux in v0.1.0** — one Rust codebase; macOS is on the
+  roadmap (see below), not in this release.
+- **Full Rust, super lightweight** — egui UI, no Electron, no webview.
+  Measured: 12.7 MB binary, 40 MB idle memory at 250,000 files,
+  165 ms startup.
+- **Offline and private** — your file names never leave your computer.
+  We index names, not contents. We never read inside your files. No
+  network calls — verified with `strace` (zero network syscalls) and by
+  dependency audit.
+
+## Download — v0.1.0
+
+Get the packages from the
+[GitHub Releases page](https://github.com/ZapFind/zapfind-desktop/releases).
+Every file has a SHA-256 checksum in `SHA256SUMS` — verify before
+installing (`sha256sum -c SHA256SUMS` on Linux).
+
+| Package | Platform | Install |
+|---|---|---|
+| `ZapFind-0.1.0-windows-x86_64-setup.exe` | Windows 10/11, 64-bit | Run the installer |
+| `ZapFind-0.1.0-windows-x86_64.zip` | Windows 10/11, 64-bit | Unzip anywhere, run `zapfind.exe` |
+| `zapfind_0.1.0_amd64.deb` | Debian / Ubuntu, 64-bit | `sudo dpkg -i zapfind_0.1.0_amd64.deb` |
+| `ZapFind-0.1.0-x86_64.AppImage` | Linux, 64-bit | `chmod +x ZapFind-0.1.0-x86_64.AppImage` and run it (on systems without FUSE, use `--appimage-extract-and-run`) |
+
+No macOS `.dmg` in v0.1.0 — macOS is on the roadmap, not in this release.
+
+### Build from source
+
+```sh
+cargo test            # unit + safety tests (no user file may change)
+cargo run --release   # launch the app
+cargo run --release --bin zapfind-bench [file-count]  # benchmark harness
+```
+
+Requirements: Rust stable (rustup), a C compiler (for the bundled
+SQLite). On Linux, the GUI needs the X11/Wayland/GL runtime libraries
+(the `.deb` declares them as dependencies). Tray support needs a desktop
+with a StatusNotifierItem host (KDE, or GNOME with an extension) —
+without one the app runs without a tray icon. See
+[`docs/building.md`](docs/building.md) for details.
+
+## Screenshots
+
+Real renders of the v0.1.0 app, captured under Xvfb on Linux with sample
+files only (no window manager, so no title bar). Dark theme, search
+results for `rep`:
+
+![ZapFind search results, dark theme](docs/screenshots/search-dark.png)
+
+Light theme, same search:
+
+![ZapFind search results, light theme](docs/screenshots/search-light.png)
+
+Settings panel (dark theme):
+
+![ZapFind settings panel](docs/screenshots/settings-dark.png)
+
+## Usage
+
+- **Type to search.** Substring search by default (like Everything);
+  fuzzy search in Settings. File names match first; folder names match
+  through a substring fallback.
+- **Enter** — open the selected file with the OS default app.
+- **Ctrl+Enter** — open the containing folder.
+- **Ctrl+C** — copy the selected file's full path.
+- **Global hotkey** — `Ctrl+Alt+Space` by default (change it in
+  Settings) to show/hide the window from anywhere.
+- **Tray icon** — right-click for Open / Pause / Quit.
+- **Live updates** — files created, renamed, or deleted while ZapFind
+  runs appear/disappear in results without a rescan.
+- **Settings** — search roots, exclude patterns, dark/light theme,
+  search mode, hotkey, rescan interval. Saved to a local TOML file.
 
 ## Measured performance
 
-250,000 files, Linux VM (4 vCPUs visible, 1.5 shared-CPU quota), release build. Full tables in [`docs/benchmarks.md`](docs/benchmarks.md).
+250,000 files, Linux VM (4 vCPUs visible, 1.5 shared-CPU quota),
+release build. Full tables in
+[`docs/benchmarks.md`](docs/benchmarks.md).
 
 | Metric | ZapFind | Target |
 |---|---|---|
@@ -28,50 +109,57 @@ Everything (voidtools) is the fastest file search on Windows — but it is Windo
 | Idle memory (250k files) | 40 MB | ≤ 50 MB |
 | Binary (release) | 12.7 MB | ≤ 15 MB |
 
-At 1,000,000 files: first index ~2 min, startup 1.3 s, fuzzy 45–65 ms, substring 35–57 ms, idle memory 89 MB (load-only). Search at 1M is at the 50 ms boundary on this throttled VM and scales with CPU count.
+At 1,000,000 files: first index ~2 min, startup 1.3 s, fuzzy 45–65 ms,
+substring 35–57 ms, idle memory 89 MB (load-only). Search at 1M is at
+the 50 ms boundary on this throttled VM and scales with CPU count.
 
 ## Honest note: the first index vs Everything
 
-Everything indexes ~250,000 files in about 5 seconds because it reads the Windows NTFS Master File Table (MFT) directly. ZapFind v1 walks the filesystem instead — there is no MFT on macOS (APFS) or Linux (ext4/btrfs), so a cross-platform app has no shortcut for the first index. **The first index takes longer (24–32 s at 250k, ~2 min at 1M). After that, searches are instant.**
+Everything indexes ~250,000 files in about 5 seconds because it reads
+the Windows NTFS Master File Table (MFT) directly. ZapFind v1 walks the
+filesystem instead — there is no MFT on Linux (ext4/btrfs) or macOS
+(APFS), so a cross-platform app has no shortcut for the first index.
+**The first index takes longer (24–32 s at 250k, ~2 min at 1M). After
+that, searches are instant.**
 
-The first index happens once. After that, ZapFind loads the saved index from disk and searches in memory — as instant as Everything. A Windows MFT mode (optional, needs admin) is planned for v1.1 to close this gap on Windows.
+The first index happens once. After that, ZapFind loads the saved index
+from disk and searches in memory — as instant as Everything. A Windows
+MFT mode (optional, needs admin) is planned for v1.1 to close this gap
+on Windows.
 
-## Features (v1)
+## Features (v0.1.0)
 
-- Instant substring and fuzzy search (file names first, folder names via substring fallback).
+- Instant substring and fuzzy search (file names first, folder names via
+  substring fallback).
 - Open file with the OS default app, open containing folder, copy path.
 - Global hotkey to show/hide the window; system tray icon with menu.
-- Live watcher: files created, renamed, or deleted while the app runs appear/disappear in results (Linux inotify, with a fallback strategy when the watch limit is reached).
-- Settings: search roots, exclude patterns, dark/light theme, search mode, hotkey, rescan interval — saved to a local TOML file.
-- Dark/light theme, file-type icons, clear empty states and error messages.
-- Safe by design: ZapFind never modifies, deletes, or moves a user file. The only files it writes are its own index database (`zapfind.db`) and its own config file. Enforced by `tests/safety.rs` (checksum comparison before/after indexing).
+- Live watcher: files created, renamed, or deleted while the app runs
+  appear/disappear in results (Linux inotify, with a fallback strategy
+  when the watch limit is reached; Windows ReadDirectoryChangesW).
+- Settings: search roots, exclude patterns, dark/light theme, search
+  mode, hotkey, rescan interval — saved to a local TOML file.
+- Dark/light theme, file-type icons, clear empty states and error
+  messages.
+- Safe by design: ZapFind never modifies, deletes, or moves a user
+  file. The only files it writes are its own index database
+  (`zapfind.db`) and its own config file. Enforced by `tests/safety.rs`
+  (checksum comparison before/after indexing).
 
-## Status
+## Security
 
-Fase 2 — hardening, polish, and benchmarks — done locally (12 Dec 2026). All three Fase 1 misses are fixed and measured: binary 18.2 → 12.7 MB, fuzzy 179 → 6–9 ms, idle memory 125 → 40 MB at 250,000 files. See [`docs/fase-2-verification.md`](docs/fase-2-verification.md) for the full verification record, including what is **not** verified yet: the GUI has not been seen on a real screen (headless VM), Windows/macOS builds are untested, and no VirusTotal scan has been run (no binary uploaded to any external service).
+- **VirusTotal: 0/62 clean.** The v0.1.0 Linux release binary was
+  scanned on 13 Dec 2026: no security vendor flagged it as malicious.
+  SHA-256
+  `e7c0e4ce997ec9d5e99fb4b3cf39c22081bf3ae501fab5321833a324359244cc`,
+  [full report](https://www.virustotal.com/gui/file/e7c0e4ce997ec9d5e99fb4b3cf39c22081bf3ae501fab5321833a324359244cc).
 
-## Roadmap
+  ![VirusTotal result: 0/62 vendors flagged this file](docs/virustotal.png)
 
-ZapFind is built in two stages, decided 12 Dec 2026:
+- **No network.** `strace` shows zero network syscalls; no HTTP client
+  in the dependency tree. The index contains file names and paths
+  only — never file contents.
 
-- **v1 (this repo, now)** — egui UI, simple interface, v1 features only (index, instant search, open file/folder, hotkey, tray). No heavy polish.
-- **Full / Extended (later)** — prettier UI, possibly GPUI, extra features. Only after v1 is fully finished and running smoothly. No scope creep before then.
-
-The product name is ZapFind — always, in every place.
-
-## Build
-
-```sh
-cargo test            # unit + safety tests (no user file may change)
-cargo run --release   # launch the app
-cargo run --release --bin zapfind-bench [file-count]  # benchmark harness
-```
-
-Requirements: Rust stable (rustup), a C compiler (for the bundled SQLite). On Linux, tray support needs a desktop with a StatusNotifierItem host (KDE, or GNOME with an extension) — without one the app runs without a tray icon. See [`docs/building.md`](docs/building.md) for details, including the benchmark harness environment variables.
-
-## Safety rule
-
-ZapFind **never modifies, deletes, or moves a user file**. It only reads file names and metadata. The only files ZapFind writes are its own index database (`zapfind.db`) and its own config file. This is enforced by `tests/safety.rs`, which checksums a fixture tree before and after indexing.
+See [`SECURITY.md`](SECURITY.md) for how to report a security issue.
 
 ## Privacy
 
@@ -79,9 +167,44 @@ ZapFind **never modifies, deletes, or moves a user file**. It only reads file na
 - The index contains file names and paths only — never file contents.
 - The index is stored locally on your computer.
 
+## Roadmap
+
+What is **not** in v0.1.0 yet. These are planned, not shipped — do not
+expect them in this release.
+
+- **macOS support — not yet available.** No macOS `.dmg` in v0.1.0, no
+  macOS build in CI yet. A macOS release (Apple Silicon `.dmg`) is
+  planned after v0.1.0, once the macOS build is set up and verified on
+  a real Mac.
+- **Screen-reader support (AccessKit) — not yet available.** The v0.1.0
+  UI is not readable by screen readers (NVDA, JAWS, VoiceOver, Orca):
+  AccessKit is not enabled in the current glow-renderer build. Screen
+  reader support is planned for a later release. Until then, ZapFind
+  makes no accessibility claim.
+- **Windows MFT mode — planned for v1.1.** An optional Windows mode
+  that reads the NTFS Master File Table (needs admin) to close the
+  first-index gap with Everything.
+- **Full / Extended UI (later)** — prettier UI, possibly GPUI, extra
+  features. Only after v0.1.0 is finished and running smoothly. No
+  scope creep before then.
+
+The product name is ZapFind — always, in every place.
+
+## Status
+
+v0.1.0 launch work (Phase 3) is in progress. Windows and Linux CI are
+green, all 47 tests pass (41 library + 6 safety), the Linux `.deb` and
+AppImage are built and install-tested, and the VirusTotal scan is clean
+(0/62). See [`docs/fase-2-verification.md`](docs/fase-2-verification.md)
+for the full verification record, including what is **not** verified
+yet: no clean-machine test on Windows or macOS, no real-desktop
+end-to-end test of open file/folder, copy path, hotkey, or tray, and no
+macOS build at all.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and security issues: see [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and security issues:
+see [SECURITY.md](SECURITY.md).
 
 ## License
 

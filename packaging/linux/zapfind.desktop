@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=ZapFind
+Comment=Instant file search — find it, fast.
+Exec=zapfind
+Icon=zapfind
+Terminal=false
+Type=Application
+Categories=Utility;FileTools;
+Keywords=search;file;find;instant;
+StartupWMClass=ZapFind

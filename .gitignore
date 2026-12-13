@@ -1,6 +1,10 @@
 # Rust build output
 /target/
 
+# Release packages built locally (rebuilt by CI on every release)
+# Never committed; the release workflow uploads them as artifacts.
+/dist/
+
 # Local index database + config created at runtime (never committed)
 zapfind.db
 zapfind.db-journal

@@ -36,3 +36,10 @@ a fixture tree before and after the operation.
 
 Fase-gated: plan → approval → execute → verify, one phase at a time.
 No release is cut from an unverified phase.
+
+Packaging scripts live in `packaging/` (see `packaging/README.md`).
+The release workflow (`.github/workflows/release.yml`) builds the
+Windows and Linux packages and creates the GitHub Release when a `v*`
+tag is pushed. Workflow files reach `main` via pull request, not
+through the GitHub App. macOS is roadmap-only — there is no macOS
+package in v0.1.0.

@@ -134,7 +134,7 @@ Notes:
 | 15 | Corrupt index | **Pass** — `open_with_rebuild` + 3 tests; the app rebuilds with a status message instead of crashing. |
 | 16 | Unreadable folder | **Partial** — `missing_root_is_not_fatal` test passes (missing root counted as an error, no crash). A chmod-based unreadable-folder test is impossible on this VM (it runs as root, so chmod 000 does not block reads). |
 | 17 | inotify limit (Linux) | **Pass (test)** — `plan_with_many_real_folders`: 9,000 dirs → RootOnlyRescan, 100,000 dirs → Recursive; both watchers start. Real system-limit exceedance is not testable (VM `max_user_watches` is 64,256). |
-| 18 | VirusTotal | **Not done** — no binary uploaded to any external service without Mas's order. |
+| 18 | VirusTotal | **Done (13 Dec 2026, Fase 3)** — the v0.1.0 Linux release binary (`zapfind`, 12,715,520 bytes) was scanned on VirusTotal with Mas's order: **0/62 security vendors flagged it as malicious**. SHA-256 `e7c0e4ce997ec9d5e99fb4b3cf39c22081bf3ae501fab5321833a324359244cc`, report: https://www.virustotal.com/gui/file/e7c0e4ce997ec9d5e99fb4b3cf39c22081bf3ae501fab5321833a324359244cc — screenshot: [`docs/virustotal.png`](virustotal.png). The Windows binary was not scanned (no Windows binary is produced on this Linux VM; it is built by CI). |
 | 19 | Binary on clean machines, 3 OS | **Not verified** — no Windows/macOS machines here. |
 | 20 | Memory + binary size | **Pass** — binary 12.7 MB ≤ 15 MB; RSS 40–42 MB at 250k ≤ 50 MB; RSS 89 MiB load-only at 1M ≤ 100 MB. |
 
@@ -177,10 +177,15 @@ Notes:
 
 ## What is NOT verified (do not claim)
 
-- The GUI on a real screen (headless VM — the binary exits with
-  `neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set`,
-  which is expected, not a bug).
+- The GUI on a real desktop screen. (Update, 13 Dec 2026: the GUI
+  was rendered for the first time under Xvfb on this VM — real
+  screenshots in `docs/screenshots/`, including search results,
+  settings, and both themes. Still not seen on a real desktop with a
+  window manager, and not clicked through end-to-end.)
 - Windows and macOS builds, CI on 3 OS, clean-machine installs.
+  (Update, 13 Dec 2026: Windows and Linux CI are green — run
+  49012960415 on commit `b3ebb8a`; macOS CI/build and clean-machine
+  installs are still not verified.)
 - VirusTotal (no upload without Mas's order).
 - Open file / open folder / copy path / hotkey / tray by clicking —
   code paths exist and are unit-tested where testable, but no
