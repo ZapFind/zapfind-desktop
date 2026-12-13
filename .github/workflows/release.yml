@@ -130,7 +130,24 @@ jobs:
           if ls release/windows/*-setup.exe >/dev/null 2>&1; then
             files="$files release/windows/*-setup.exe"
           fi
-          # shellcheck disable=SC2086
-          gh release create "${GITHUB_REF_NAME}" $files \
-            --title "ZapFind ${GITHUB_REF_NAME}" \
-            --notes "Free, offline, open-source instant file search. See README.md for install instructions, benchmarks, and the roadmap (macOS and screen-reader support are not in this release)."
+          # Beta releases are marked as a pre-release; stable releases
+          # are normal. A tag is a beta when it is a 0.x version
+          # (v0.1.0) or carries a -beta / -alpha / -rc / -pre suffix
+          # (v1.0.0-beta.1). Plain 1.x+ tags (v1.0.0) make a normal
+          # release. If the tag was already published from the GitHub
+          # web UI, upload the assets to it instead of failing on
+          # "release already exists".
+          case "${GITHUB_REF_NAME}" in
+            v0.*|*-beta*|*-alpha*|*-rc*|*-pre*) prerelease="--prerelease" ;;
+            *) prerelease="" ;;
+          esac
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            # shellcheck disable=SC2086
+            gh release upload "${GITHUB_REF_NAME}" $files --clobber
+          else
+            # shellcheck disable=SC2086
+            gh release create "${GITHUB_REF_NAME}" $files \
+              $prerelease \
+              --title "ZapFind ${GITHUB_REF_NAME}" \
+              --notes "Free, offline, open-source instant file search. See README.md for install instructions, benchmarks, and the roadmap (macOS and screen-reader support are not in this release)."
+          fi
