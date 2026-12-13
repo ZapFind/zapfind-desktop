@@ -177,6 +177,22 @@ on Windows.
 
   ![VirusTotal result: 0/62 vendors flagged this file](docs/virustotal.png)
 
+- **Windows binary: 0/68 clean.** The v0.2.0 `zapfind.exe` (from the
+  portable `.zip`) was scanned on 13 Dec 2026: no security vendor
+  flagged it as malicious. SHA-256
+  `94442022abf73005bce13ecc0905406dd10650fcff3e1f0b84b98a29591a01a0`,
+  [full report](https://www.virustotal.com/gui/file/94442022abf73005bce13ecc0905406dd10650fcff3e1f0b84b98a29591a01a0).
+
+- **Windows installer: 3/54 flagged (likely false positives).** The
+  v0.2.0 NSIS installer was scanned on 13 Dec 2026: 51 vendors found
+  nothing, while 3 flagged it with heuristic/ML detections. The
+  installer is unsigned and has no reputation yet, a common trigger
+  for these detections on NSIS installers; the binary it installs is
+  the same one scanned clean above (0/68). SHA-256
+  `04e975b0d94eabbc97349567004691cdded3b8994aa241f0f7fb0c0b174f7052`,
+  [full report](https://www.virustotal.com/gui/file/04e975b0d94eabbc97349567004691cdded3b8994aa241f0f7fb0c0b174f7052).
+  Flagged by: Arctic Wolf, SecureAge, Trapmine.
+
 - **No network.** `strace` shows zero network syscalls; no HTTP client
   in the dependency tree. The index contains file names and paths
   only — never file contents.
