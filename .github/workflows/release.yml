@@ -1,5 +1,4 @@
 # ZapFind release workflow — v0.2.0 packages (Windows + Linux + macOS).
-# macOS is roadmap-only and is NOT built here; see README.md.
 # This file is only a local change in this run. It takes effect when it
 # reaches main (via PR - the GitHub App cannot push workflow files
 # directly) and it only creates a GitHub Release when a v* tag is pushed.
@@ -45,7 +44,11 @@ jobs:
           $ver = $env:GITHUB_REF_NAME.TrimStart("v")
           $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
           if (Test-Path $makensis) {
-            & $makensis /DVERSION=$ver .\packaging\windows\zapfind.nsi
+                        # makensis resolves relative paths from the script's
+            # directory (packaging/windows), not the repo root, so
+            # pass absolute paths or the exe is not found.
+            $root = (Get-Location).Path
+            & $makensis /DVERSION=$ver "/DEXE=$root\target\release\zapfind.exe" "/DOUTFILE=$root\dist\ZapFind-$ver-windows-x86_64-setup.exe" .\packaging\windows\zapfind.nsi
           } else {
             Write-Warning "makensis not found - shipping the portable .zip only, no installer is faked"
           }
