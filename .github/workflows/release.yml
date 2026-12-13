@@ -1,0 +1,136 @@
+# ZapFind release workflow — v0.1.0 packages (Windows + Linux only).
+# macOS is roadmap-only and is NOT built here; see README.md.
+# This file is only a local change in this run. It takes effect when it
+# reaches main (via PR — the GitHub App cannot push workflow files
+# directly) and it only creates a GitHub Release when a v* tag is pushed.
+# SPDX-License-Identifier: Apache-2.0
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Package (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Build portable .zip
+        shell: powershell
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+          .\packaging\windows\make-portable.ps1 -Version $ver
+
+      - name: Build NSIS installer (if NSIS is available)
+        shell: powershell
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (Test-Path $makensis) {
+            & $makensis /DVERSION=$ver .\packaging\windows\zapfind.nsi
+          } else {
+            Write-Warning "makensis not found — shipping the portable .zip only, no installer is faked"
+          }
+
+      - name: Checksums
+        shell: powershell
+        run: |
+          Get-ChildItem dist -File | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -Append -Encoding ascii dist\SHA256SUMS-windows.txt
+          }
+          Get-Content dist\SHA256SUMS-windows.txt
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zapfind-windows
+          path: dist/
+
+  linux:
+    name: Package (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxcb1-dev libxkbcommon-dev libgl1-mesa-dev libwayland-dev libegl1-mesa-dev pkg-config squashfs-tools
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Build .deb and AppImage
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ./packaging/linux/build-deb.sh "$VERSION" dist
+          ./packaging/linux/build-appimage.sh "$VERSION" dist
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum zapfind_*_amd64.deb ZapFind-*-x86_64.AppImage > SHA256SUMS-linux.txt
+          cat SHA256SUMS-linux.txt
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zapfind-linux
+          path: dist/
+
+  release:
+    name: Create GitHub Release
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: zapfind-windows
+          path: release/windows
+
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: zapfind-linux
+          path: release/linux
+
+      - name: Combine checksums
+        run: |
+          cat release/windows/SHA256SUMS-windows.txt release/linux/SHA256SUMS-linux.txt > release/SHA256SUMS
+          cat release/SHA256SUMS
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The installer is only built when makensis exists on the
+          # runner, so add it to the file list only when it is there.
+          files="release/windows/ZapFind-*.zip release/linux/zapfind_*.deb release/linux/ZapFind-*.AppImage release/SHA256SUMS"
+          if ls release/windows/*-setup.exe >/dev/null 2>&1; then
+            files="$files release/windows/*-setup.exe"
+          fi
+          # shellcheck disable=SC2086
+          gh release create "${GITHUB_REF_NAME}" $files \
+            --title "ZapFind ${GITHUB_REF_NAME}" \
+            --notes "Free, offline, open-source instant file search. See README.md for install instructions, benchmarks, and the roadmap (macOS and screen-reader support are not in this release)."
