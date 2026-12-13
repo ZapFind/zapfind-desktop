@@ -1,5 +1,4 @@
-# ZapFind CI — Windows and Linux only for now.
-# macOS will be added later once approved by the maintainer.
+# ZapFind CI — Windows, Linux, and macOS.
 # SPDX-License-Identifier: Apache-2.0
 name: CI
 
@@ -16,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     steps:
       - name: Check out
         uses: actions/checkout@v4
