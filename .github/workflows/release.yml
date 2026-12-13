@@ -1,4 +1,4 @@
-# ZapFind release workflow - v0.1.0 packages (Windows + Linux only).
+# ZapFind release workflow — v0.2.0 packages (Windows + Linux + macOS).
 # macOS is roadmap-only and is NOT built here; see README.md.
 # This file is only a local change in this run. It takes effect when it
 # reaches main (via PR - the GitHub App cannot push workflow files
@@ -104,9 +104,42 @@ jobs:
           name: zapfind-linux
           path: dist/
 
+  macos:
+    name: Package (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Build .dmg
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # Run through sh: the script is mode 644 in the repo
+          # (snapshot pushes do not preserve the executable bit),
+          # so ./build-dmg.sh would fail with "Permission denied".
+          sh packaging/macos/build-dmg.sh "$VERSION" dist
+
+      - name: Checksums
+        run: |
+          cd dist
+          shasum -a 256 ZapFind-*-arm64.dmg > SHA256SUMS-macos.txt
+          cat SHA256SUMS-macos.txt
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zapfind-macos
+          path: dist/
+
   release:
     name: Create GitHub Release
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -127,9 +160,15 @@ jobs:
           name: zapfind-linux
           path: release/linux
 
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: zapfind-macos
+          path: release/macos
+
       - name: Combine checksums
         run: |
-          cat release/windows/SHA256SUMS-windows.txt release/linux/SHA256SUMS-linux.txt > release/SHA256SUMS
+          cat release/windows/SHA256SUMS-windows.txt release/linux/SHA256SUMS-linux.txt release/macos/SHA256SUMS-macos.txt > release/SHA256SUMS
           cat release/SHA256SUMS
 
       - name: Create release
@@ -138,13 +177,13 @@ jobs:
         run: |
           # The installer is only built when makensis exists on the
           # runner, so add it to the file list only when it is there.
-          files="release/windows/ZapFind-*.zip release/linux/zapfind_*.deb release/linux/ZapFind-*.AppImage release/SHA256SUMS"
+          files="release/windows/ZapFind-*.zip release/linux/zapfind_*.deb release/linux/ZapFind-*.AppImage release/macos/ZapFind-*.dmg release/SHA256SUMS"
           if ls release/windows/*-setup.exe >/dev/null 2>&1; then
             files="$files release/windows/*-setup.exe"
           fi
           # Beta releases are marked as a pre-release; stable releases
           # are normal. A tag is a beta when it is a 0.x version
-          # (v0.1.0) or carries a -beta / -alpha / -rc / -pre suffix
+          # (v0.2.0) or carries a -beta / -alpha / -rc / -pre suffix
           # (v1.0.0-beta.1). Plain 1.x+ tags (v1.0.0) make a normal
           # release. If the tag was already published from the GitHub
           # web UI, upload the assets to it instead of failing on
@@ -161,5 +200,5 @@ jobs:
             gh release create "${GITHUB_REF_NAME}" $files \
               $prerelease \
               --title "ZapFind ${GITHUB_REF_NAME}" \
-              --notes "Free, offline, open-source instant file search. See README.md for install instructions, benchmarks, and the roadmap (macOS and screen-reader support are not in this release)."
+              --notes "Free, offline, open-source instant file search. See README.md for install instructions, benchmarks, and the roadmap (screen-reader support is not in this release)."
           fi
