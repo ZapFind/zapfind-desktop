@@ -8,10 +8,20 @@
 !ifndef VERSION
 !define VERSION "0.2.0"
 !endif
+; makensis resolves relative paths from this script's directory, not
+; from the repository root, so the workflow passes absolute paths
+; with /DEXE and /DOUTFILE. The relative defaults below only work
+; with /NOCD run from the repository root; always prefer the
+; absolute /D form above.
+!ifndef EXE
 !define EXE "target\release\zapfind.exe"
+!endif
+!ifndef OUTFILE
+!define OUTFILE "dist\ZapFind-${VERSION}-windows-x86_64-setup.exe"
+!endif
 
 Name "${APPNAME} ${VERSION}"
-OutFile "dist\ZapFind-${VERSION}-windows-x86_64-setup.exe"
+OutFile "${OUTFILE}"
 InstallDir "$PROGRAMFILES64\${APPNAME}"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
