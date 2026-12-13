@@ -1,20 +1,36 @@
-# Packaging — ZapFind v0.1.0
+# Packaging — ZapFind v0.2.0
 
-Release packages for v0.1.0 (Windows + Linux only). macOS is roadmap-only
-and has no package in this release; see `README.md`.
+Release packages for v0.2.0 (Windows + Linux + macOS). v0.1.0 shipped
+Windows + Linux only; macOS arrives in v0.2.0.
 
 ## What is built
 
 | Package | Built by | Where it is built |
 |---|---|---|
-| `ZapFind-0.1.0-windows-x86_64.zip` (portable, contains `zapfind.exe`) | `packaging/windows/make-portable.ps1` | CI `windows-latest` (or any Windows machine) |
-| `ZapFind-0.1.0-windows-x86_64-setup.exe` (NSIS installer) | `packaging/windows/zapfind.nsi` + `makensis` | CI `windows-latest`, only if NSIS is installed |
-| `zapfind_0.1.0_amd64.deb` | `packaging/linux/build-deb.sh` | CI `ubuntu-latest` (or this Linux VM) |
-| `ZapFind-0.1.0-x86_64.AppImage` | `packaging/linux/build-appimage.sh` | CI `ubuntu-latest` (or this Linux VM) |
-| `SHA256SUMS` | the release workflow | combined from both jobs |
+| `ZapFind-0.2.0-windows-x86_64.zip` (portable, contains `zapfind.exe`) | `packaging/windows/make-portable.ps1` | CI `windows-latest` (or any Windows machine) |
+| `ZapFind-0.2.0-windows-x86_64-setup.exe` (NSIS installer) | `packaging/windows/zapfind.nsi` + `makensis` | CI `windows-latest`, only if NSIS is installed |
+| `zapfind_0.2.0_amd64.deb` | `packaging/linux/build-deb.sh` | CI `ubuntu-latest` (or this Linux VM) |
+| `ZapFind-0.2.0-x86_64.AppImage` | `packaging/linux/build-appimage.sh` | CI `ubuntu-latest` (or this Linux VM) |
+| `ZapFind-0.2.0-arm64.dmg` (Apple Silicon) | `packaging/macos/build-dmg.sh` | CI `macos-latest` (or any Mac) |
+| `SHA256SUMS` | the release workflow | combined from all three jobs |
 
 Every release file has a SHA-256 checksum. Verify a download with
-`sha256sum -c SHA256SUMS` (Linux) before installing it.
+`sha256sum -c SHA256SUMS` (Linux) or `shasum -a 256 <file>` (macOS)
+before installing it.
+
+## macOS (.dmg) — unsigned
+
+The `.dmg` is **not code-signed or notarized**: ZapFind has no Apple
+Developer certificate. On first launch Gatekeeper warns that Apple
+cannot check the app for malicious software. Open it with right-click
+(Control-click) on `ZapFind.app` > Open, then Open again in the
+dialog. The `.dmg` is Apple Silicon (`arm64`) only — `macos-latest`
+runners are Apple Silicon; there is no Intel build.
+
+```sh
+cargo build --release
+sh packaging/macos/build-dmg.sh 0.2.0 dist   # macOS only (needs hdiutil, sips, iconutil)
+```
 
 ## Build locally (Linux)
 
