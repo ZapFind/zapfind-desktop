@@ -1,12 +1,12 @@
 #!/bin/sh
 # Build the ZapFind .deb package for Linux (amd64) from the local release binary.
 # Usage: packaging/linux/build-deb.sh [version] [output-dir]
-# Defaults: version 0.1.0, output dist/
+# Defaults: version 0.2.0, output dist/
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 cd "$(dirname "$0")/../.."
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 OUTDIR="${2:-dist}"
 BIN="target/release/zapfind"
 
