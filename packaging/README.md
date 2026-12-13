@@ -46,8 +46,9 @@ cd dist && sha256sum zapfind_*_amd64.deb ZapFind-*-x86_64.AppImage > SHA256SUMS
 ```powershell
 cargo build --release
 .\packaging\windows\make-portable.ps1 -Version 0.2.0
-# Installer (only if NSIS is installed):
-& "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=0.2.0 .\packaging\windows\zapfind.nsi
+# Installer (only if NSIS is installed). makensis resolves relative
+# paths from the script's directory, so pass absolute paths:
+& "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=0.2.0 "/DEXE=$PWD\target\release\zapfind.exe" "/DOUTFILE=$PWD\dist\ZapFind-0.2.0-windows-x86_64-setup.exe" .\packaging\windows\zapfind.nsi
 ```
 
 ## What was verified on this VM (13 Dec 2026)
