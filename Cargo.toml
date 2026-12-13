@@ -7,7 +7,7 @@
 
 [package]
 name = "zapfind-desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "ZapFind — free, offline, open-source instant file search for Windows, Linux, and macOS. Find it, fast."
 license = "Apache-2.0"
