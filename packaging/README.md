@@ -36,8 +36,8 @@ sh packaging/macos/build-dmg.sh 0.2.0 dist   # macOS only (needs hdiutil, sips, 
 
 ```sh
 cargo build --release
-./packaging/linux/build-deb.sh 0.1.0 dist
-./packaging/linux/build-appimage.sh 0.1.0 dist   # downloads appimagetool
+./packaging/linux/build-deb.sh 0.2.0 dist
+./packaging/linux/build-appimage.sh 0.2.0 dist   # downloads appimagetool
 cd dist && sha256sum zapfind_*_amd64.deb ZapFind-*-x86_64.AppImage > SHA256SUMS
 ```
 
@@ -45,9 +45,9 @@ cd dist && sha256sum zapfind_*_amd64.deb ZapFind-*-x86_64.AppImage > SHA256SUMS
 
 ```powershell
 cargo build --release
-.\packaging\windows\make-portable.ps1 -Version 0.1.0
+.\packaging\windows\make-portable.ps1 -Version 0.2.0
 # Installer (only if NSIS is installed):
-& "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=0.1.0 .\packaging\windows\zapfind.nsi
+& "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=0.2.0 .\packaging\windows\zapfind.nsi
 ```
 
 ## What was verified on this VM (13 Dec 2026)
@@ -73,7 +73,7 @@ cargo build --release
 1. Merge the release workflow (`.github/workflows/release.yml`) to
    `main` via pull request — workflow files cannot be pushed through
    the GitHub App, they need the PR route.
-2. Tag the release: `git tag v0.1.0 && git push origin v0.1.0`.
+2. Tag the release: `git tag v0.2.0 && git push origin v0.2.0`.
    The workflow then builds all packages and creates the GitHub
    Release with the files and `SHA256SUMS` attached.
 3. Do not cut a release from an unverified phase, and do not upload
